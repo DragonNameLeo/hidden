@@ -13,7 +13,13 @@ import ServiceManagement
 @NSApplicationMain
 
 class AppDelegate: NSObject, NSApplicationDelegate{
-    
+
+    #if HIDDENBAR_SPARKLE
+    // Declared before the status bar controller so the reset runs before
+    // anything reads or asks for Accessibility.
+    private let didResetStaleAccessibility = StaleAccessibilityGrant.resetIfNeeded()
+    #endif
+
     var statusBarController = StatusBarController()
 
     /// Every global shortcut; a feature adds its own with `register(key:handler:)`.
@@ -45,6 +51,11 @@ class AppDelegate: NSObject, NSApplicationDelegate{
         guard AppDefaults.allowsHostSideEffects else { return }
         #if HIDDENBAR_SPARKLE
         _ = UpdateController.shared // starts the updater and its scheduled checks
+        // The old record is gone: add Hidden Bar to the list again and open the
+        // pane, so the user only has to flip the switch.
+        if didResetStaleAccessibility && AccessibilityPermission.shared.isMissing {
+            AccessibilityPermission.openSystemSettings()
+        }
         #endif
         #if !HIDDENBAR_NATIVE_VISIBILITY
         MacOS27Notice.shared.showAtLaunchIfNeeded()

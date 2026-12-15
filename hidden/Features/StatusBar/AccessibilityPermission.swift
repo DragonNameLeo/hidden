@@ -90,3 +90,72 @@ final class AccessibilityPermission {
         }
     }
 }
+
+// MARK: - Stale grant left by another signature
+
+#if HIDDENBAR_SPARKLE
+import Security
+
+// macOS keeps an Accessibility grant together with the code requirement of the
+// copy that was granted. After switching to a copy signed differently (the
+// official release, then this build, or one ad-hoc build after another) the
+// switch in System Settings still shows on, but AXIsProcessTrusted() stays false
+// and flipping the switch does not help: only `tccutil reset` clears the record.
+// This does that reset by itself, once per signature, so nobody has to open
+// Terminal. The direct build is not sandboxed, so it may run tccutil.
+enum StaleAccessibilityGrant {
+    static let resetSignatureKey = "hb.accessibilityResetForSignature"
+
+    // What a launch should do; a plain function so the rule is testable.
+    static func shouldReset(isTrusted: Bool, signature: String?, lastResetSignature: String?) -> Bool {
+        guard !isTrusted, let signature = signature else { return false }
+        return signature != lastResetSignature
+    }
+
+    // Returns true when a stale record was reset, so the caller can ask again.
+    @discardableResult
+    static func resetIfNeeded(store: UserDefaults = AppDefaults.store) -> Bool {
+        guard AppDefaults.allowsHostSideEffects else { return false }
+        let signature = currentSignature()
+        guard shouldReset(isTrusted: AXIsProcessTrusted(), signature: signature,
+                          lastResetSignature: store.string(forKey: resetSignatureKey)) else { return false }
+        guard let bundleID = Bundle.main.bundleIdentifier, runTCCUtilReset(bundleID: bundleID) else { return false }
+        // Recorded only after a reset that worked: a later launch with the same
+        // signature and still no grant is the user not having granted yet.
+        store.set(signature, forKey: resetSignatureKey)
+        NSLog("Accessibility: reset the grant left by another signature")
+        return true
+    }
+
+    private static func runTCCUtilReset(bundleID: String) -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = ["reset", "Accessibility", bundleID]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            NSLog("Accessibility: tccutil could not run: \(error)")
+            return false
+        }
+    }
+
+    // The designated requirement macOS stores with the grant: team and bundle id
+    // for a signed copy, the code hash for an ad-hoc one.
+    static func currentSignature() -> String? {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code = code else { return nil }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode = staticCode else { return nil }
+        var requirement: SecRequirement?
+        guard SecCodeCopyDesignatedRequirement(staticCode, [], &requirement) == errSecSuccess,
+              let requirement = requirement else { return nil }
+        var text: CFString?
+        guard SecRequirementCopyString(requirement, [], &text) == errSecSuccess, let text = text else { return nil }
+        return text as String
+    }
+}
+#endif
