@@ -198,24 +198,45 @@ enum PinnedSectionResolver {
     // or relaunched icon far left, wherever the user had it. `observed` is the
     // section each app was last read in; it follows every read. An app in
     // `ignoringDrags` never takes a moved position.
+    //
+    // `knowsAlwaysHidden` is false for a read taken without the always-hidden
+    // boundary (a launch or drag read while a restriction holds the separator
+    // out of the bar, or a separator frame not trusted): its `.hidden` only
+    // says "left of the arrow", hidden or always hidden. Recorded as hidden, an
+    // icon that sits in the always-hidden section was later read there and
+    // taken for a drag, which moved the user's pinned choice (ziniao: pinned
+    // Hidden, flipped to Always Hidden by the next full read). Such a read
+    // keeps an observed section left of the arrow, forgets one right of it
+    // (the side is known, the section is not), and a move it shows only
+    // crosses the arrow: an app pinned left of it keeps its section.
     static func resolve(read: [String: MenuBarSection],
                         launchedSinceRead: Set<String>,
                         ignoringDrags: Set<String> = [],
+                        knowsAlwaysHidden: Bool = true,
                         observed: inout [String: MenuBarSection],
                         table: inout [String: MenuBarSection]) -> [String: MenuBarSection] {
         var resolved: [String: MenuBarSection] = [:]
         for (bundle, position) in read {
             let launched = launchedSinceRead.contains(bundle)
-            let moved = observed[bundle].map { $0 != position } ?? false
+            let leftOfArrowOnly = !knowsAlwaysHidden && position == .hidden
+            let seen = observed[bundle]
+            let moved = leftOfArrowOnly ? seen == .visible : (seen.map { $0 != position } ?? false)
+            // A section first taken from this very read is a guess the next full
+            // read may correct, so it is recorded as observed, as before.
+            let seededFromRead = table[bundle] == nil && !launched
             switch table[bundle] {
             case nil:
                 table[bundle] = launched ? newAppSection : position
-            case .some(_) where moved && !launched && !ignoringDrags.contains(bundle):
-                table[bundle] = position
+            case .some(let pinned) where moved && !launched && !ignoringDrags.contains(bundle):
+                table[bundle] = leftOfArrowOnly && pinned != .visible ? pinned : position
             case .some:
                 break
             }
-            observed[bundle] = position
+            if !leftOfArrowOnly || seededFromRead {
+                observed[bundle] = position
+            } else if seen == nil || seen == .visible {
+                observed.removeValue(forKey: bundle)
+            }
             resolved[bundle] = table[bundle]
         }
         return resolved

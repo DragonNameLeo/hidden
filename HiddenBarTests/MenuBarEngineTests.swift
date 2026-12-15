@@ -2941,6 +2941,39 @@ final class PinnedSectionsTests: XCTestCase {
         XCTAssertEqual(observed, ["moved": .visible, "still": .hidden, "relaunched": .hidden, "new": .hidden, "running": .alwaysHidden])
     }
 
+    // Given an app that starts while collapsed, whose icon macOS puts in the always-hidden section
+    // When it is read without the always-hidden boundary, pinned Hidden in Settings, then read in full
+    // Then the full read is not taken for a drag: it stays pinned Hidden (ziniao, 27.2)
+    func testALaunchReadWithoutTheAlwaysHiddenBoundaryDoesNotTurnIntoADrag() {
+        var observed: [String: MenuBarSection] = [:]
+        var table: [String: MenuBarSection] = [:]
+        _ = PinnedSectionResolver.resolve(read: ["app": .hidden], launchedSinceRead: ["app"],
+                                          knowsAlwaysHidden: false, observed: &observed, table: &table)
+        XCTAssertNil(observed["app"], "left of the arrow, but hidden or always hidden is unknown")
+        table["app"] = .hidden // Settings › Icons
+        let resolved = PinnedSectionResolver.resolve(read: ["app": .alwaysHidden], launchedSinceRead: [],
+                                                     observed: &observed, table: &table)
+        XCTAssertEqual(resolved["app"], .hidden)
+        XCTAssertEqual(table["app"], .hidden)
+        XCTAssertEqual(observed["app"], .alwaysHidden, "the full read records where the icon really is")
+    }
+
+    // A read without the always-hidden boundary keeps an observed section left
+    // of the arrow, and a move across the arrow keeps a choice left of it.
+    func testAReadWithoutTheAlwaysHiddenBoundaryOnlySeesTheArrowSide() {
+        var observed: [String: MenuBarSection] = ["always": .alwaysHidden, "hidden": .hidden,
+                                                  "dragged": .visible, "draggedPinnedAlways": .visible, "right": .visible]
+        var table: [String: MenuBarSection] = ["always": .hidden, "hidden": .alwaysHidden,
+                                               "dragged": .visible, "draggedPinnedAlways": .alwaysHidden, "right": .hidden]
+        let resolved = PinnedSectionResolver.resolve(
+            read: ["always": .hidden, "hidden": .hidden, "dragged": .hidden, "draggedPinnedAlways": .hidden, "right": .visible],
+            launchedSinceRead: [], knowsAlwaysHidden: false, observed: &observed, table: &table)
+        XCTAssertEqual(resolved, ["always": .hidden, "hidden": .alwaysHidden, "dragged": .hidden,
+                                  "draggedPinnedAlways": .alwaysHidden, "right": .hidden])
+        XCTAssertEqual(observed, ["always": .alwaysHidden, "hidden": .hidden, "right": .visible],
+                       "a move left of the arrow leaves the section unknown until a full read")
+    }
+
     func testResolverKeepsTheSectionOfAnAppIgnoringDrags() {
         var observed: [String: MenuBarSection] = ["locked": .visible, "free": .visible]
         var table: [String: MenuBarSection] = ["locked": .visible, "free": .visible]
