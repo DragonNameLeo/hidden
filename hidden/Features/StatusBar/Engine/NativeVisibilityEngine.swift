@@ -609,7 +609,12 @@ final class NativeVisibilityEngine: MenuBarEngine {
                 layout.sections = PinnedSectionResolver.resolve(read: layout.sections,
                                                                 launchedSinceRead: self.launchedSinceRead,
                                                                 ignoringDrags: self.ignoredDrags(),
+                                                                knowsAlwaysHidden: alwaysHiddenBoundaryKnown,
                                                                 observed: &observed, table: &table)
+                let edited = table.filter { tableBefore[$0.key] != nil && tableBefore[$0.key] != $0.value }
+                if !edited.isEmpty {
+                    NSLog("NativeVisibility: the read moved pinned sections: \(edited.keys.sorted().map { "\($0) \(tableBefore[$0]!) to \(table[$0]!)" })")
+                }
                 // Pinned to Visible, the macOS extras row decides for every extra, also one
                 // macOS put left of the arrow: the pause switch keeps the bar whole for it (#610).
                 if layout.sections[MenuBarLayoutResolver.systemExtrasBundle] == .visible {
@@ -1166,9 +1171,11 @@ final class NativeVisibilityEngine: MenuBarEngine {
             var observed = self.sectionMemory.sections
             var table = self.pinnedSections.sections
             let before = table
+            // Read with the always-hidden separator out of the bar.
             _ = PinnedSectionResolver.resolve(read: positions,
                                               launchedSinceRead: self.launchedSinceRead,
                                               ignoringDrags: self.ignoredDrags(),
+                                              knowsAlwaysHidden: !self.alwaysHiddenEnabled,
                                               observed: &observed, table: &table)
             self.sectionMemory.sections = observed
             self.launchedSinceRead.subtract(positions.keys)
@@ -1279,8 +1286,10 @@ final class NativeVisibilityEngine: MenuBarEngine {
             var observed = sectionMemory.sections
             var table = pinnedSections.sections
             let before = table
+            // Read with the always-hidden separator out of the bar.
             section = PinnedSectionResolver.resolve(read: read, launchedSinceRead: launchedSinceRead,
                                                     ignoringDrags: ignoredDrags(),
+                                                    knowsAlwaysHidden: !alwaysHiddenEnabled,
                                                     observed: &observed, table: &table)[bundle] ?? section
             sectionMemory.sections = observed
             pinnedSections.sections = table
