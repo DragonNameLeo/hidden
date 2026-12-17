@@ -50,11 +50,12 @@ final class ArrivalsPresenter: NSObject, NSPopoverDelegate {
     private var popover: NSPopover?
     private var promptView: ArrivalsPromptView?
     private var observer: NSObjectProtocol?
+    private var moveObserver: NSObjectProtocol?
 
     init(controller: ArrivalsController = .shared,
          isSuppressed: @escaping () -> Bool = { false },
          showPopover: @escaping (NSPopover, NSStatusBarButton) -> Void = { popover, button in
-             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+             StatusPopoverAnchor.show(popover, from: button)
          },
          openSettings: @escaping () -> Void) {
         self.controller = controller
@@ -70,6 +71,7 @@ final class ArrivalsPresenter: NSObject, NSPopoverDelegate {
 
     deinit {
         observer.map(NotificationCenter.default.removeObserver)
+        moveObserver.map(NotificationCenter.default.removeObserver)
     }
 
     var isShown: Bool { popover?.isShown ?? false }
@@ -79,25 +81,44 @@ final class ArrivalsPresenter: NSObject, NSPopoverDelegate {
         controller.refresh()
         guard !controller.pending.isEmpty else { return }
         let view = makeView()
+        let size = view.fittingContentSize
         let content = NSViewController()
         content.view = view
+        content.preferredContentSize = size
         let popover = NSPopover()
         popover.behavior = .transient
+        popover.animates = false
         popover.contentViewController = content
-        popover.contentSize = view.fittingContentSize
+        popover.contentSize = size
         popover.delegate = self
         self.popover = popover
         promptView = view
         showPopover(popover, button)
+        followArrow(button, popover: popover)
     }
 
     func close() {
+        moveObserver.map(NotificationCenter.default.removeObserver)
+        moveObserver = nil
         popover?.close()
     }
 
     func popoverDidClose(_ notification: Notification) {
+        moveObserver.map(NotificationCenter.default.removeObserver)
+        moveObserver = nil
         popover = nil
         promptView = nil
+    }
+
+    private func followArrow(_ button: NSStatusBarButton, popover: NSPopover) {
+        moveObserver.map(NotificationCenter.default.removeObserver)
+        guard let window = button.window else { return }
+        moveObserver = NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification,
+                                                              object: window, queue: .main) { [weak popover, weak button] _ in
+            guard let popover, let button, popover.isShown else { return }
+            popover.positioningRect = button.bounds.insetBy(dx: 0.5, dy: 0)
+            popover.positioningRect = button.bounds
+        }
     }
 
     private func makeView() -> ArrivalsPromptView {
@@ -116,7 +137,9 @@ final class ArrivalsPresenter: NSObject, NSPopoverDelegate {
         guard let popover, let promptView else { return }
         guard !controller.pending.isEmpty else { return popover.close() }
         promptView.update(ArrivalsPromptModel.make(infos: controller.waiting(), now: Date()))
-        popover.contentSize = promptView.fittingContentSize
+        let size = promptView.fittingContentSize
+        popover.contentViewController?.preferredContentSize = size
+        popover.contentSize = size
     }
 }
 #endif

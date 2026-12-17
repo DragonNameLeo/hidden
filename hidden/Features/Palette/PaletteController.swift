@@ -97,7 +97,9 @@ final class PaletteController {
     }
 
     static func liveScreens() -> [PaletteScreen] {
-        return NSScreen.screens.map { PaletteScreen(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        return NSScreen.screens.map {
+            PaletteScreen(frame: $0.frame, visibleFrame: $0.visibleFrame, safeAreaTop: $0.safeAreaInsets.top)
+        }
     }
 
     var isVisible: Bool { panel != nil }
@@ -259,7 +261,7 @@ final class PaletteController {
         contentView.layoutSubtreeIfNeeded()
         let size = contentView.fittingSize
         let frame = PalettePlacement.frame(size: size, arrow: host.arrowFrame(), pointer: pointer(), screens: screens())
-        panel.setFrame(frame ?? NSRect(origin: panel.frame.origin, size: size), display: true)
+        panel.setFrame(frame ?? NSRect(origin: panel.frame.origin, size: size), display: panel.isVisible)
     }
 
     #if DEBUG
