@@ -78,6 +78,11 @@ struct NoHideNoticeModel: Equatable {
                 title: "Nothing to hide".localized,
                 text: "Every icon is right of the arrow, so there is nothing to hide. Hold Command and drag the arrow to the right of the icons you want to hide.".localized,
                 action: nil)
+        case .macOSBlocksHiding:
+            return NoHideNoticeModel(
+                title: "macOS blocks hiding on this version".localized,
+                text: "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.".localized,
+                action: nil)
         }
     }
 }

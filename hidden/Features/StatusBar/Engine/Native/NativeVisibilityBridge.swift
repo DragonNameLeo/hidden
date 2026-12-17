@@ -59,3 +59,29 @@ final class NativeVisibilityBridge: NativeVisibilityProviding {
         }
     }
 }
+
+// macOS 27.4 Beta 1 refuses the restriction for good when the process lacks the
+// private entitlement behind it: the system service rejects the request, and its
+// client library hands back one of these two errors within milliseconds. Only
+// these count as a permanent refusal; a timeout or any other failure may pass,
+// so those keep the engine recoverable.
+enum VisibilityRestrictionRefusal {
+    private static let refusals: [(domain: String, code: Int)] = [
+        ("MenuBarClientCore.VisibilityRestrictionError", 1),
+        ("MenuBarCore.VisibilityRestrictionXPCServerError", 2),
+    ]
+    private static let maxDepth = 4
+
+    static func matches(_ error: Error) -> Bool {
+        return matches(error as NSError, depth: 0)
+    }
+
+    private static func matches(_ error: NSError, depth: Int) -> Bool {
+        if refusals.contains(where: { $0.domain == error.domain && $0.code == error.code }) { return true }
+        guard depth < maxDepth else { return false }
+        var nested: [NSError] = []
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError { nested.append(underlying) }
+        if let many = error.userInfo[NSMultipleUnderlyingErrorsKey] as? [NSError] { nested.append(contentsOf: many) }
+        return nested.contains { matches($0, depth: depth + 1) }
+    }
+}

@@ -325,3 +325,5 @@ Steps to view always hidden icons:
 "This replaces the settings you have now with the ones the App Store version saved." = "This replaces the settings you have now with the ones the App Store version saved.";
 "Restore" = "Restore";
 "Settings restored: %d" = "Settings restored: %d";
+"macOS blocks hiding on this version" = "macOS blocks hiding on this version";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.";

@@ -325,3 +325,5 @@ Passos para ver os ícones sempre ocultos:
 "This replaces the settings you have now with the ones the App Store version saved." = "Isto substitui os ajustes que você tem agora pelos que a versão da App Store salvou.";
 "Restore" = "Restaurar";
 "Settings restored: %d" = "Ajustes restaurados: %d";
+"macOS blocks hiding on this version" = "Esta versão do macOS bloqueia o ocultar";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Esta versão do macOS impede o Hidden Bar de ocultar os ícones da barra de menus, então todos os ícones continuam visíveis. Suas configurações são mantidas.";

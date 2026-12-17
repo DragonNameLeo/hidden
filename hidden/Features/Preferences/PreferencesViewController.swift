@@ -308,6 +308,8 @@ class PreferencesViewController: SettingsPaneController {
             #if HIDDENBAR_NATIVE_VISIBILITY
             AppStoreMigration.shared.offerMoveFromSettings()
             #endif
+        case .macOSBlocksHiding:
+            break
         case .appStoreOnMacOS27:
             #if !HIDDENBAR_NATIVE_VISIBILITY
             MacOS27Notice.shared.showFromSettings()

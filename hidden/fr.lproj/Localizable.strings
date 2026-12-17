@@ -328,3 +328,5 @@ Utilisez la fonction de section toujours cachée pour garder vos icônes bien ra
 "This replaces the settings you have now with the ones the App Store version saved." = "Vos réglages actuels seront remplacés par ceux qu’a enregistrés la version de l’App Store.";
 "Restore" = "Restaurer";
 "Settings restored: %d" = "Réglages restaurés : %d";
+"macOS blocks hiding on this version" = "Cette version de macOS bloque le masquage";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Cette version de macOS empêche Hidden Bar de masquer les icônes de la barre des menus : toutes les icônes restent visibles. Vos réglages sont conservés.";
