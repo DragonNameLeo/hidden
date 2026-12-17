@@ -49,7 +49,7 @@ Standard checks before any release:
 
 ### Adding a string
 
-A new `Localizable.strings` key goes into every locale in the same commit, translated, not copied from English. If a translation is truly the same as English (a product name, a cognate), put the key on the allow-list in `HiddenTests/LocaleCoverageTests.swift` with a reason instead. `LocaleCoverageTests` fails the test run on a missing or extra key, a value still equal to its English text, or a changed `%@`, `%d` or `\n` count; its message names the locale and key. Run it with `-only-testing:HiddenTests/LocaleCoverageTests` (the Direct `Hidden Bar` scheme).
+A new `Localizable.strings` key goes into every locale in the same commit, translated, not copied from English. If a translation is truly the same as English (a product name, a cognate), put the key on the allow-list in `HiddenTests/LocaleCoverageTests.swift` with a reason instead. `LocaleCoverageTests` fails the test run on a missing or extra key, a value still equal to its English text, or a changed `%@`, `%d` or `\n` count; its message names the locale and key. Run it with `-only-testing:HiddenTests/LocaleCoverageTests` (the Direct `Hidden Bar` scheme). It is app-hosted, so run it inside a Lume VM (`scripts/test.sh --allow-app-host`) or let CI run it, never on a live desktop.
 
 ### Debug hooks harness (`scripts/hb-cmd`)
 

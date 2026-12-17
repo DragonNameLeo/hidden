@@ -4,13 +4,13 @@ Single home of rules for `consolelabs/hidden` (BLD-01). Rationale: `docs/team/TE
 
 ## Commands
 
-Run `bash scripts/check.sh` before every push (VER-01), and `scripts/test.sh` on macOS when changing Swift or Xcode files. Enable git hooks once per clone: `bash scripts/doctor.sh --fix` (BLD-07).
+Run `bash scripts/check.sh` before every push (VER-01), and `scripts/test.sh --unit-only` on macOS when changing Swift or Xcode files (non-app-hosted `HiddenBarTests` only, VER-01). App-hosted `HiddenTests` run in a Lume VM (`hb-macos2721` or `hb-macos274`) with `--allow-app-host`, or in CI. Enable git hooks once per clone: `bash scripts/doctor.sh --fix` (BLD-07).
 
 | Area | Run | When |
 |---|---|---|
-| Build & Test (all) | `scripts/test.sh` | Before pushing Swift or Xcode changes |
-| Test (Direct) | `scripts/test.sh --scheme direct` | Iterating on direct-build features |
-| Test (App Store) | `scripts/test.sh --scheme appstore` | Checking sandboxed App Store build |
+| Unit tests (live host) | `scripts/test.sh --unit-only` | Before pushing Swift or Xcode changes; never launches `Hidden Bar.app` |
+| Unit tests (one scheme) | `scripts/test.sh --unit-only --scheme direct` (or `appstore`) | Iterating on direct-build features or the sandboxed App Store build |
+| App-hosted tests | `scripts/test.sh --allow-app-host` | Only inside a Lume VM (`hb-macos2721` / `hb-macos274`); CI runs the full suite itself |
 | Repo gates | `bash scripts/check.sh` | Before every push |
 
 ## Branch, commit, and PR shape
@@ -50,4 +50,5 @@ Run `bash scripts/check.sh` before every push (VER-01), and `scripts/test.sh` on
 ## Never
 
 - Never commit secrets, keys, signing certs, or local machine paths. Ask a maintainer before touching access.
+- Never run app-hosted `HiddenTests` or launch `Hidden Bar.app` on a live desktop host (VER-01). `HiddenTests` and UI/VNC checks run only inside a Lume VM (`hb-macos2721` / `hb-macos274`) with `--allow-app-host`, or in CI. `scripts/test.sh` exits 2 before `xcodebuild` unless `CI=true`, `--unit-only` or an explicit app-host opt-in is set; never set `CI=true` or `HIDDEN_ALLOW_APP_HOST_TESTS=1` on a live host to get past it.
 - Never add a step to `.github/workflows/repokit.yml` that runs a file from a PR head.
