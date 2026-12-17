@@ -326,3 +326,5 @@ Các bước xem biểu tượng luôn ẩn:
 "This replaces the settings you have now with the ones the App Store version saved." = "Thao tác này thay cài đặt hiện tại của bạn bằng các cài đặt mà phiên bản App Store đã lưu.";
 "Restore" = "Khôi phục";
 "Settings restored: %d" = "Đã khôi phục cài đặt: %d";
+"macOS blocks hiding on this version" = "Phiên bản macOS này chặn việc ẩn";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Phiên bản macOS này không cho Hidden Bar ẩn các biểu tượng trên thanh menu, nên mọi biểu tượng vẫn hiển thị. Cài đặt của bạn được giữ nguyên.";

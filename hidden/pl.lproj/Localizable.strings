@@ -326,3 +326,5 @@ Jak wyświetlić ikony „Zawsze ukryte”:
 "This replaces the settings you have now with the ones the App Store version saved." = "Obecne ustawienia zostaną zastąpione tymi, które zapisała wersja z App Store.";
 "Restore" = "Przywróć";
 "Settings restored: %d" = "Przywrócone ustawienia: %d";
+"macOS blocks hiding on this version" = "Ta wersja macOS blokuje ukrywanie";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Ta wersja macOS nie pozwala Hidden Bar ukrywać ikon na pasku menu, więc wszystkie ikony pozostają widoczne. Twoje ustawienia zostają zachowane.";

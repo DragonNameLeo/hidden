@@ -325,3 +325,5 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "現在の設定は、App Store 版が保存した設定に置き換えられます。";
 "Restore" = "復元";
 "Settings restored: %d" = "復元した設定: %d";
+"macOS blocks hiding on this version" = "このバージョンのmacOSでは非表示にできません";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "このバージョンのmacOSでは、Hidden Barがメニューバーのアイコンを非表示にできないため、すべてのアイコンが表示されたままになります。設定は保持されます。";

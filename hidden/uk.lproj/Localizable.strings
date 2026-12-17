@@ -326,3 +326,5 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "Це замінить ваші поточні налаштування тими, що зберегла версія з App Store.";
 "Restore" = "Відновити";
 "Settings restored: %d" = "Відновлено налаштувань: %d";
+"macOS blocks hiding on this version" = "Ця версія macOS блокує приховування";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Ця версія macOS не дозволяє Hidden Bar приховувати значки в рядку меню, тому всі значки залишаються видимими. Ваші налаштування збережено.";

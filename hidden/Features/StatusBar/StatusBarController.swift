@@ -636,7 +636,7 @@ class StatusBarController: MenuBarItemProvider {
     }
 
     private func autoCollapseIfNeeded() {
-        guard syncAutoHideState(), !isCollapsed,
+        guard syncAutoHideState(), !isCollapsed, !menuBarEngine.isHidingBlockedByOS,
               autoCollapseAttempts < Self.autoCollapseAttemptLimit else {
             timer?.invalidate()
             timer = nil

@@ -35,6 +35,7 @@ How a public repo takes changes from maintainers and from outside contributors, 
 | A contributing guide (BLD-09) | A stranger cannot ask the team in the hallway. The guide says how to build, test and get a PR reviewed. |
 | A license (REL-05) | Without one the code is all rights reserved, and an outside PR has no terms to land under. |
 | Local check (VER-01) | CI should confirm what the author already knows, not discover it. |
+| Host-safe local tests (VER-01) | `HiddenTests` has a test host, so running it starts a second `Hidden Bar.app` on the desktop of whoever ran it. A live host runs `scripts/test.sh --unit-only`; app-hosted tests run in a Lume VM or in CI, and the script refuses to start them anywhere else. |
 | Proof with a negative control (VER-02, VER-03) | A maintainer can re-run the proof. A test that never went red proves nothing. |
 | PR template (MRG-01) | Four sections, so a reviewer finds the demo and the proof in the same place every time. |
 | Conventional title (MRG-02) | The title becomes the commit subject on main. |

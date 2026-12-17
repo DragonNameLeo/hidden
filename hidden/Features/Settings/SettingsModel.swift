@@ -64,11 +64,17 @@ enum SettingsStatus: Equatable {
     case needsAccessibility
     case outsideApplications
     case appStoreOnMacOS27
+    /// macOS refused the restriction hiding needs; no setting changes that.
+    case macOSBlocksHiding
 
     static func resolve(build: SettingsBuild, osMajorVersion: Int,
-                        runsFromApplicationsFolder: Bool, accessibilityMissing: Bool) -> SettingsStatus {
+                        runsFromApplicationsFolder: Bool, accessibilityMissing: Bool,
+                        hidingBlockedByOS: Bool = false) -> SettingsStatus {
         guard osMajorVersion >= 27 else { return .working }
         if build == .appStore { return .appStoreOnMacOS27 }
+        // Only a refusal that already happened is known, so it outranks the checks
+        // that would have stopped a collapse before macOS was asked.
+        if hidingBlockedByOS { return .macOSBlocksHiding }
         // Outside /Applications macOS 27 hides nothing even with the permission,
         // and moving the app can reset the grant, so the move comes first.
         if !runsFromApplicationsFolder { return .outsideApplications }

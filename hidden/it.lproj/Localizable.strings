@@ -328,3 +328,5 @@ Passi per mostrare le icone sempre nascoste:
 "This replaces the settings you have now with the ones the App Store version saved." = "Le impostazioni attuali verranno sostituite da quelle salvate dalla versione dell’App Store.";
 "Restore" = "Ripristina";
 "Settings restored: %d" = "Impostazioni ripristinate: %d";
+"macOS blocks hiding on this version" = "Questa versione di macOS blocca la funzione Nascondi";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Questa versione di macOS impedisce a Hidden Bar di nascondere le icone della barra dei menu, quindi tutte le icone restano visibili. Le tue impostazioni vengono mantenute.";

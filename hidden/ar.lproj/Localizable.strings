@@ -327,3 +327,5 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "سيؤدي هذا إلى استبدال إعداداتك الحالية بالإعدادات التي حفظها إصدار App Store.";
 "Restore" = "استعادة";
 "Settings restored: %d" = "تمت استعادة الإعدادات: %d";
+"macOS blocks hiding on this version" = "هذا الإصدار من macOS يمنع الإخفاء";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "يمنع هذا الإصدار من macOS تطبيق Hidden Bar من إخفاء أيقونات شريط القوائم، لذا تظل كل الأيقونات ظاهرة. إعداداتك محفوظة.";

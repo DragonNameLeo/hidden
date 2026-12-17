@@ -327,3 +327,5 @@ Her zaman gizli simgeleri görüntüleme adımları:
 "This replaces the settings you have now with the ones the App Store version saved." = "Bu işlem, mevcut ayarlarınızın yerine App Store sürümünün kaydettiği ayarları koyar.";
 "Restore" = "Geri Yükle";
 "Settings restored: %d" = "Geri yüklenen ayarlar: %d";
+"macOS blocks hiding on this version" = "Bu macOS sürümü gizlemeyi engelliyor";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Bu macOS sürümü Hidden Bar'ın menü çubuğu simgelerini gizlemesini engelliyor, bu yüzden tüm simgeler görünür kalıyor. Ayarların korunuyor.";

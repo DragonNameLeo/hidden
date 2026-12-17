@@ -326,3 +326,5 @@ Zum Anzeigen der permanent ausgeblendeten Symbole:
 "This replaces the settings you have now with the ones the App Store version saved." = "Dadurch werden deine aktuellen Einstellungen durch die ersetzt, die die App-Store-Version gespeichert hat.";
 "Restore" = "Wiederherstellen";
 "Settings restored: %d" = "Einstellungen wiederhergestellt: %d";
+"macOS blocks hiding on this version" = "Dieses macOS verhindert das Ausblenden";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Diese macOS-Version hindert Hidden Bar daran, Symbole in der Menüleiste auszublenden, daher bleiben alle Symbole sichtbar. Deine Einstellungen bleiben erhalten.";
