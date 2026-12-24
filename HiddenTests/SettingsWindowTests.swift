@@ -26,12 +26,14 @@ final class SettingsWindowTests: XCTestCase {
         UserDefaults.Key.useFullStatusBarOnExpandEnabled,  // Use the full MenuBar on expanding
         UserDefaults.Key.stealthExpandIconEnabled,         // Fade the arrow while collapsed
         UserDefaults.Key.hoverToExpand,                    // Expand the bar when the pointer rests...
+        UserDefaults.Key.collapseWhenPointerLeaves,        // Hide when the pointer leaves the menu bar
         UserDefaults.Key.revealOnScrollEnabled,            // Scroll down on the menu bar
         UserDefaults.Key.revealOnEmptyClickEnabled,        // Click empty space in the menu bar, direct only
         UserDefaults.Key.revealOnShakeEnabled,             // Shake the pointer at the top of the screen
         UserDefaults.Key.notchOverflowEnabled,             // Enable Notch Overflow (notch Macs)
         UserDefaults.Key.pauseHidingForUnkeepableItems,    // macOS 27 direct only
         UserDefaults.Key.showWholeBarWhenCaptureStarts,    // macOS 27 direct only
+        UserDefaults.Key.doublePressRevealsSystemOverflow, // Also open « on a double click, macOS 27 direct only
         UserDefaults.Key.pinnedSectionsEnabled,            // Pinned sections (beta), macOS 27 direct only
         UserDefaults.Key.presentationAutoMirrorEnabled,    // Presentation mode: turn on while a display is mirrored, macOS 27 direct only
         "SUEnableAutomaticChecks",                         // Sparkle, direct only
@@ -46,6 +48,7 @@ final class SettingsWindowTests: XCTestCase {
         UserDefaults.Key.presentationShortcut,                                    // Presentation mode shortcut, macOS 27 direct only
         UserDefaults.Key.presentationSensitiveApps,                               // Presentation mode sensitive apps, macOS 27 direct only
         UserDefaults.Key.rightClickAction,                                        // Advanced: right-click on the arrow
+        UserDefaults.Key.hoverToExpandDelay,                                      // Wait before showing popup
     ]
 
     private var saved: [String: Any] = [:]
@@ -151,6 +154,63 @@ final class SettingsWindowTests: XCTestCase {
         // The menu's toggle writes isAutoHide elsewhere; the popup follows.
         Preferences.isAutoHide = true
         XCTAssertEqual(popup.indexOfSelectedItem, AutoHideChoice.after(seconds: 30).index)
+    }
+
+    // Given the "Wait before showing" popup, in each build
+    // When picking each wait
+    // Then hoverToExpandDelay stores it, a value set elsewhere selects the nearest row
+    //      without being rewritten, and the popup is off while hover to expand is off
+    func test_hoverDelayPopup_writesItsKeyAndFollowsHover() throws {
+        var appStore = fullContext()
+        appStore.build = .appStore
+        for context in [fullContext(), appStore] {
+            Preferences.hoverToExpand = true
+            let views = allViews(PreferencesWindowController(context: context))
+            let popup = try XCTUnwrap(control(UserDefaults.Key.hoverToExpandDelay, in: views) as? NSPopUpButton)
+            XCTAssertEqual(popup.numberOfItems, HoverDelayChoice.delays.count)
+            XCTAssertEqual(popup.itemTitle(at: 0), "Instantly")
+            XCTAssertTrue(popup.isEnabled)
+
+            for (index, seconds) in HoverDelayChoice.delays.enumerated() {
+                popup.selectItem(at: index)
+                popup.sendAction(popup.action, to: popup.target)
+                XCTAssertEqual(AppDefaults.store.double(forKey: UserDefaults.Key.hoverToExpandDelay), seconds)
+                XCTAssertEqual(Preferences.hoverToExpandDelay, seconds)
+            }
+
+            // Set from the command line: the nearest row shows, the stored value stays.
+            AppDefaults.store.set(0.27, forKey: UserDefaults.Key.hoverToExpandDelay)
+            NotificationCenter.default.post(name: .prefsChanged, object: nil)
+            XCTAssertEqual(popup.indexOfSelectedItem, HoverDelayChoice.delays.firstIndex(of: 0.3))
+            XCTAssertEqual(AppDefaults.store.double(forKey: UserDefaults.Key.hoverToExpandDelay), 0.27)
+
+            Preferences.hoverToExpand = false
+            XCTAssertFalse(popup.isEnabled, "the wait means nothing with hover to expand off")
+        }
+    }
+
+    // Given the "Hide when the pointer leaves the menu bar" switch, in each build
+    // When it is clicked, and when the pref changes elsewhere
+    // Then collapseWhenPointerLeaves follows the click, the switch follows the pref,
+    //      and it stays usable with hover to expand off
+    func test_collapseWhenPointerLeavesSwitch_inEveryBuild() throws {
+        var appStore = fullContext()
+        appStore.build = .appStore
+        for context in [fullContext(), appStore] {
+            Preferences.hoverToExpand = false
+            Preferences.collapseWhenPointerLeaves = false
+            let views = allViews(PreferencesWindowController(context: context))
+            let toggle = try XCTUnwrap(control(UserDefaults.Key.collapseWhenPointerLeaves, in: views) as? NSSwitch)
+            XCTAssertEqual(toggle.state, .off)
+            XCTAssertTrue(toggle.isEnabled)
+            click(toggle)
+            XCTAssertTrue(Preferences.collapseWhenPointerLeaves)
+            Preferences.collapseWhenPointerLeaves = false
+            XCTAssertEqual(toggle.state, .off, "the switch follows a change made elsewhere")
+            let texts = views.compactMap { ($0 as? NSTextField)?.stringValue }
+            XCTAssertTrue(texts.contains("Hide when the pointer leaves the menu bar"))
+            XCTAssertTrue(texts.contains("Waits while a menu from an icon is open."))
+        }
     }
 
     // Given a notch Mac on macOS 26, then on macOS 27
@@ -263,10 +323,11 @@ final class SettingsWindowTests: XCTestCase {
         context.build = .appStore
         let views = allViews(PreferencesWindowController(context: context))
         for key in [UserDefaults.Key.pauseHidingForUnkeepableItems, UserDefaults.Key.showWholeBarWhenCaptureStarts,
-                    UserDefaults.Key.pinnedSectionsEnabled, UserDefaults.Key.revealOnEmptyClickEnabled,
-                    UserDefaults.Key.newAppDefaultSection, UserDefaults.Key.findHiddenIconShortcut,
-                    UserDefaults.Key.presentationAutoMirrorEnabled, UserDefaults.Key.presentationShortcut,
-                    UserDefaults.Key.presentationSensitiveApps, "SUEnableAutomaticChecks"] {
+                    UserDefaults.Key.doublePressRevealsSystemOverflow, UserDefaults.Key.pinnedSectionsEnabled,
+                    UserDefaults.Key.revealOnEmptyClickEnabled, UserDefaults.Key.newAppDefaultSection,
+                    UserDefaults.Key.findHiddenIconShortcut, UserDefaults.Key.presentationAutoMirrorEnabled,
+                    UserDefaults.Key.presentationShortcut, UserDefaults.Key.presentationSensitiveApps,
+                    "SUEnableAutomaticChecks"] {
             XCTAssertNil(control(key, in: views), "\(key) shows in the App Store build")
         }
         // Scroll and shake need no Accessibility, so the App Store build keeps them.
@@ -277,6 +338,13 @@ final class SettingsWindowTests: XCTestCase {
         XCTAssertFalse(texts.contains { $0.localizedCaseInsensitiveContains("Direct Version") }, "App Store build links the direct version")
         XCTAssertNotNil(control(AboutViewController.checkForUpdatesIdentifier.rawValue,
                                 in: allViews(PreferencesWindowController(context: fullContext()))))
+    }
+
+    // Given a fresh install
+    // Then a double press or double click only toggles, as before: opening « is opt-in
+    func test_doublePressRevealsSystemOverflow_isOffUnlessSet() {
+        AppDefaults.store.removeObject(forKey: UserDefaults.Key.doublePressRevealsSystemOverflow)
+        XCTAssertFalse(Preferences.doublePressRevealsSystemOverflow)
     }
 
     // MARK: tabs

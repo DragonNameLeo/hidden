@@ -1,53 +1,49 @@
 # AGENTS.md
 
-Single home of rules for `consolelabs/hidden` (BLD-01). Rationale: `docs/team/TEAM-WORKFLOW.md`; contributor guide: `CONTRIBUTING.md` (BLD-09); license: `LICENSE` (REL-05). Cursor rules `.cursor/rules/repokit.mdc` mirror this file (BLD-08); edit only `AGENTS.md`.
+Single home of rules (BLD-01). Why: `docs/team/TEAM-WORKFLOW.md`; guide: `CONTRIBUTING.md` (BLD-09); license: `LICENSE` (REL-05). `.cursor/rules/repokit.mdc` mirrors this file (BLD-08); edit only `AGENTS.md`.
 
 ## Commands
 
-Run `bash scripts/check.sh` before every push (VER-01), and `scripts/test.sh` on macOS when changing Swift or Xcode files. Enable git hooks once per clone: `bash scripts/doctor.sh --fix` (BLD-07).
+Once per clone: `bash scripts/doctor.sh --fix` turns on git hooks (BLD-07), and `brew install consolelabs/tap/repokit && repokit sync` adds the skills and command guard, which are not in git. Without repokit, these rules and `bash scripts/check.sh` still apply.
 
 | Area | Run | When |
 |---|---|---|
-| Build & Test (all) | `scripts/test.sh` | Before pushing Swift or Xcode changes |
-| Test (Direct) | `scripts/test.sh --scheme direct` | Iterating on direct-build features |
-| Test (App Store) | `scripts/test.sh --scheme appstore` | Checking sandboxed App Store build |
-| Repo gates | `bash scripts/check.sh` | Before every push |
+| Unit tests | `scripts/test.sh --unit-only` | macOS, before pushing Swift/Xcode edits; `HiddenBarTests` only |
+| One scheme | `scripts/test.sh --unit-only --scheme direct\|appstore` | Iterating on one scheme |
+| App tests | `scripts/test.sh --allow-app-host` | Lume VM (`hb-macos2721`/`hb-macos274`) or CI |
+| Repo gates | `bash scripts/check.sh` | Before every push (VER-01) |
 
 ## Branch, commit, and PR shape
 
-- Default branch is `develop`. Never commit on or push directly to `develop` (BLD-03); use `<type>/<short-slug>` (`agent-guard.sh` and `.githooks/` enforce this).
-- PR title: conventional commit `type(scope): subject`, <=72 chars (MRG-02). Use `.github/pull_request_template.md` sections: What, Demo, Proof, Bookkeeping (MRG-01).
-- No em/en dashes (U+2014/U+2013) in added lines. Keep rule IDs mirrored with `docs/team/TEAM-WORKFLOW.md`.
-- Work comes from GitHub issues using `.github/ISSUE_TEMPLATE/task.yml` (PLAN-01). Link work (PLAN-04): `Closes #<n>` or `no-board-row: <reason, 10+ chars>`.
-- Non-doc changes need `docs/verification/<slug>.md` (VER-02, VER-03) with `Exit:`, non-empty `Output:`, `Verdict: RED`, and `"negative control"` (`bash scripts/negctl.sh`), or `no-proof: <reason, 10+ chars>` (VER-05). Keep evidence in the PR (VER-04).
-- UI changes must pass `PR proof` (`scripts/pr-proof-check.sh`): light/dark screenshots (and one non-English locale for text changes) or tick "This PR changes nothing users see". Add new strings to every locale (`LocaleCoverageTests`).
-- Changes under `product_paths` in `kit.toml` need a tagged bullet (`- tag: summary`) under `## [Unreleased]` in `CHANGELOG.md` (REL-01, REL-02) or `no-changelog: <reason, 10+ chars>`.
-- `bash scripts/secret-scan.sh` and `bash scripts/check-no-tenant-leak.sh` run on every PR (BLD-06); mark false positives inline with `secret-scan: allow <reason>` or `tenant-leak: allow <reason>`.
+- Default branch is `develop`. Never commit/push on `develop` (BLD-03); use `<type>/<short-slug>`.
+- PR title: `type(scope): subject`, <=72 chars (MRG-02). `.github/pull_request_template.md`: What, Demo, Proof, Bookkeeping (MRG-01).
+- No em/en dashes (U+2014/U+2013) in added lines. No AI `Co-Authored-By` trailers. Keep rule IDs mirrored with `docs/team/TEAM-WORKFLOW.md`.
+- Issues use `.github/ISSUE_TEMPLATE/task.yml` (PLAN-01). Link work (PLAN-04): `Closes #<n>` or `no-board-row: <reason, 10+ chars>`.
+- Behavior edits need `docs/verification/<slug>.md` (VER-02, VER-03) with `Exit:`, non-empty `Output:`, `Verdict: RED`, `"negative control"` (`bash scripts/negative-control.sh`), or `no-proof: <reason, 10+ chars>` (VER-05). Keep evidence in PR (VER-04).
+- UI edits must pass `scripts/pr-proof-check.sh` (light/dark shots, non-English locale if text changed) or tick "This PR changes nothing users see". Add new strings to all locales (`LocaleCoverageTests`).
+- Feature PRs never edit `CHANGELOG.md`; add a `.changes/<slug>.md` fragment (`- tag: summary`) when a `changelog_paths` change is user-facing (advisory; REL-01, REL-02). Only release PRs edit `CHANGELOG.md`.
+- `scripts/secret-scan.sh` and `scripts/check-no-private-data.sh` run per PR (BLD-06); allow false positives via `secret-scan: allow <reason>` or `private-data: allow <reason>`.
 
-## Merge and one-way doors
+## Merge and protected paths
 
-- Only a maintainer merges (`maintainers` in `kit.toml`), with `bash scripts/pr-merge.sh [--wait] <n>` (MRG-03); harness paths require `--allow-harness-change=<head sha>` (MRG-06). `develop` is protected (MRG-05); outside PRs need maintainer approval.
-- Door changes require `One-way door: <door>. Second yes: #<login>` and head approval (MRG-04); a sole-maintainer repo needs no `Second yes:` line. Keep doors in sync with `kit.toml` `door_paths`.
+- Maintainers (`maintainers` in `kit.toml`) merge via `bash scripts/pr-merge.sh [--wait] <n>` (MRG-03); harness edits add `--allow-harness-change=<head sha>` (MRG-06). `develop` is protected (MRG-05); outside PRs need approval.
+- Protected paths need `Protected path: <name>. Second approver: #<login>` (or `One-way door: <door>. Second yes: #<login>`) and head approval (MRG-04); a sole maintainer needs no second approver. Sync with `kit.toml` `protected_paths`.
 
 | Door | Paths | Second yes |
 |---|---|---|
 | Build, signing, entitlements, plist | `Hidden Bar.xcodeproj/`, `hidden/Hidden.entitlements`, `hidden/Hidden-Direct.entitlements`, `hidden/Info.plist`, `hidden/Info-Direct.plist` | `@tieubao` |
 | App Store metadata | `docs/appstore/` | `@tieubao` |
-| Repo harness & gates | `scripts/`, `.github/`, `.githooks/`, `.claude/`, `.repokit/`, `.cursor/rules/`, `.gitattributes`, `kit.toml` | Head sha at merge (MRG-06) |
+| Repo harness & gates | `scripts/`, `.github/`, `.githooks/`, `.claude/`, `.codex/`, `.gemini/`, `.repokit/`, `.cursor/rules/`, `.gitattributes`, `kit.toml` | Head sha at merge (MRG-06) |
 
-## CI
+## CI, skills, docs, and lessons
 
-- PR shape runs in `.github/workflows/repokit.yml` on `pull_request_target` once enabled (CI-01): base-branch scripts check fork PRs without executing PR code.
-- `.github/workflows/ci.yml` tests both Xcode schemes via `scripts/test.sh` on GitHub-hosted runners only (CI-03, CI-09): fork PRs never reach owned hardware.
-- Every script and workflow needs an owner row in `docs/team/OWNERS.md` (`bash scripts/check-owners.sh`, CI-05).
-
-## Playbooks, docs, and lessons
-
-- Project skills in `.claude/skills/`: `ship-pr`, `write-proof`, `ui-change`, `repokit-adopt`, `repokit-check` (BLD-05).
-- Lessons index: `.claude/memory/MEMORY.md`, printed at session start by `scripts/agent-lessons.sh` (BLD-04).
-- Repo docs: `docs/SYSTEM-DESIGN.md` (DSN-01), `docs/ARCHITECTURE.md`, `docs/product/design/guideline.md` (DSN-02), `docs/team/release.md` (REL-04), `docs/RUNBOOK.md`.
+- `.github/workflows/repokit.yml` runs `pr-checks` on `pull_request_target` (CI-01) using base scripts only. `.github/workflows/ci.yml` runs both schemes on GitHub-hosted runners only (CI-03, CI-09).
+- Every script and workflow needs an owner in `docs/team/OWNERS.md` (`bash scripts/check-owners.sh`, CI-05).
+- Skills, local: `ship-pr`, `write-proof`, `ui-change`, `repokit-adopt`, `repokit-check` (BLD-05).
+- Lessons: local `.claude/memory/MEMORY.md` via `scripts/agent-lessons.sh` (BLD-04). Docs: `docs/SYSTEM-DESIGN.md` (DSN-01), `docs/ARCHITECTURE.md`, `docs/product/design/guideline.md` (DSN-02), `docs/team/release.md` (REL-04), `docs/RUNBOOK.md`.
 
 ## Never
 
-- Never commit secrets, keys, signing certs, or local machine paths. Ask a maintainer before touching access.
-- Never add a step to `.github/workflows/repokit.yml` that runs a file from a PR head.
+- Never commit secrets, keys, certs, or local paths; ask a maintainer before touching access.
+- Never run app-hosted `HiddenTests` or launch `Hidden Bar.app` on a live host (VER-01): it starts a second Hidden Bar on the desktop. Only `HiddenBarTests` may run there. UI checks and `HiddenTests` run in a Lume VM or CI (see Commands). Never pass `CI=true` or `HIDDEN_ALLOW_APP_HOST_TESTS=1` on a live host. Detail: `docs/team/host-tests.md`.
+- Never add a `.github/workflows/repokit.yml` step running PR-head files.

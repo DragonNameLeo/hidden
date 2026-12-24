@@ -10,6 +10,7 @@ private final class RetryTestEngine: MenuBarEngine {
 
     var isArrangementValid = true
     var isAlwaysHiddenSeparatorPlaced = true
+    var isHidingBlockedByOS = false
 
     func collapse(completion: @escaping (CollapseResult) -> Void) {
         requests += 1
@@ -19,6 +20,7 @@ private final class RetryTestEngine: MenuBarEngine {
     }
 
     func finish(_ result: CollapseResult) {
+        if result == .refused(.macOSBlocksHiding) { isHidingBlockedByOS = true }
         state = result == .collapsed || result == .collapsedNothingHidden ? .collapsed : .expanded
         let report = completion
         completion = nil
@@ -130,6 +132,21 @@ final class AutoCollapseRetryTests: XCTestCase {
         controller.updateAutoHide()
         clock.advance(by: 100)
         XCTAssertEqual(engine.requests, 3, "a preference refresh cannot replenish the exhausted budget")
+    }
+
+    func testPermanentRefusalStopsAutoCollapseAtOnce() {
+        engine.nextResult = .refused(.macOSBlocksHiding)
+        enableAutoHide()
+        clock.advance(by: 100)
+        XCTAssertEqual(engine.requests, 1, "macOS said no for good: no second and third request")
+        XCTAssertEqual(clock.pending, 0)
+        XCTAssertTrue(notice.shown.isEmpty, "a timer attempt stays quiet")
+    }
+
+    func testPermanentRefusalExplainsItselfOnAManualClick() {
+        engine.nextResult = .refused(.macOSBlocksHiding)
+        controller.expandCollapseIfNeeded()
+        XCTAssertEqual(notice.shown, [.macOSBlocksHiding])
     }
 
     func testDisablingAndReenablingAutoHideRestartsTheAttemptBudget() {

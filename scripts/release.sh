@@ -277,8 +277,9 @@ read_versions() { # pbxproj : prints "<marketing> <build>", rc 1 with the distin
   echo "$mv $cv"
 }
 
-check_changelog() { # file version
-  grep -qE "^## v${2//./\\.}([[:space:]]|\$)" "$1"
+check_changelog() { # file version : a `## [<version>]` or legacy `## v<version>` heading, any suffix after a space
+  local v="${2//./\\.}"
+  grep -qE "^## (\\[$v\\]|v$v)([[:space:]]|\$)" "$1"
 }
 
 check_notes() { # file : prints the reason and rc 1 when unusable
@@ -614,8 +615,8 @@ stage_preflight() { # notes-file : exit 2 on any failure
   pre="$(tree_state "$ROOT")"; HEAD_SHA="${pre%% *}"; PRE_STATE="$pre"; TREE_NOTE="clean at preflight"
   row "Clean tree" "git status --porcelain" "clean at $HEAD_SHA"
   row "Versions" "grep MARKETING_VERSION, CURRENT_PROJECT_VERSION in project.pbxproj" "$VER ($BUILD), every value equal"
-  check_changelog "$CHANGELOG" "$VER" || { fail_row "CHANGELOG" "grep '^## v$VER'" "no '## v$VER' section"; finish 2; }
-  row "CHANGELOG" "grep '^## v$VER'" "section present"
+  check_changelog "$CHANGELOG" "$VER" || { fail_row "CHANGELOG" "grep '^## [$VER]' or '^## v$VER'" "no '## [$VER]' or '## v$VER' section"; finish 2; }
+  row "CHANGELOG" "grep '^## [$VER]' or '^## v$VER'" "section present"
   r="$(check_notes "$1")" || { fail_row "Release notes" "notes file checks" "$r"; finish 2; }
   cp "$1" "$OUT/release-notes.html"
   row "Release notes" "notes file checks" "$(grep -c '<li>' "$1") list items, no ]]>, no item tags"

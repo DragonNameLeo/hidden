@@ -48,22 +48,34 @@ struct MenuBarInventoryItem: Equatable {
 struct MenuBarDisplay: Equatable {
     let appKitFrame: CGRect
     let accessibilityFrame: CGRect
+    // The notch's left and right edges (x, the same in AppKit and Accessibility
+    // frames), nil on a display without one.
+    let notch: ClosedRange<CGFloat>?
 
-    init(appKitFrame: CGRect, primaryDisplayHeight: CGFloat) {
+    init(appKitFrame: CGRect, primaryDisplayHeight: CGFloat, notch: ClosedRange<CGFloat>? = nil) {
         self.appKitFrame = appKitFrame
         accessibilityFrame = CGRect(x: appKitFrame.minX, y: primaryDisplayHeight - appKitFrame.maxY,
                                     width: appKitFrame.width, height: appKitFrame.height)
+        self.notch = notch
     }
 
     static func current() -> [MenuBarDisplay] {
-        return displays(screenFrames: NSScreen.screens.map(\.frame))
+        let screens = NSScreen.screens
+        return displays(screenFrames: screens.map(\.frame), notches: screens.map { screen in
+            guard let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea,
+                  left.maxX <= right.minX else { return nil }
+            return left.maxX...right.minX
+        })
     }
 
     // The primary display is the first screen. It is not always the topmost
     // one: a display arranged above it has a negative Accessibility y.
-    static func displays(screenFrames: [CGRect]) -> [MenuBarDisplay] {
+    static func displays(screenFrames: [CGRect], notches: [ClosedRange<CGFloat>?] = []) -> [MenuBarDisplay] {
         guard let primary = screenFrames.first else { return [] }
-        return screenFrames.map { MenuBarDisplay(appKitFrame: $0, primaryDisplayHeight: primary.height) }
+        return screenFrames.enumerated().map { index, frame in
+            MenuBarDisplay(appKitFrame: frame, primaryDisplayHeight: primary.height,
+                           notch: index < notches.count ? notches[index] : nil)
+        }
     }
 
     static func containing(appKitFrame frame: CGRect, in displays: [MenuBarDisplay]) -> MenuBarDisplay? {
@@ -339,8 +351,9 @@ struct MenuBarLayout: Equatable {
     // with the name Preferences shows. Kept whatever section they are in, as
     // pinned sections may move them after the read.
     var appsMacOSHides: [String: String] = [:]
-    // The active display's menu bar overflowed (a narrow display), and macOS
-    // lists only the items that fit, so apps are missing from `sections`.
+    // The active display's menu bar overflowed (a narrow display, or a bar
+    // crowded up to the notch), and macOS lists only the items that fit, so
+    // apps are missing from `sections`.
     var isIncomplete = false
 
     // An incomplete read with the apps it missed taken from an earlier read.
@@ -424,6 +437,19 @@ enum MenuBarLayoutResolver {
     // The chevron macOS 27 puts in a menu bar too narrow for every item.
     static let overflowIndicator = "menu-bar-overflow-indicator"
 
+    // On a display with a notch, macOS 27 drops the items that no longer fit
+    // right of it from Accessibility and shows no chevron: the read looks
+    // complete although apps are missing. A full bar is told by its leftmost
+    // item, which sits this close to the notch at most. Measured on a MacBook
+    // Air (Mac17,3, 1710 x 1112 points), macOS 27.2.1, notch's right edge at
+    // x = 959: with the bar full, the leftmost item started at x = 1003, 44
+    // points from the notch, and adding Hidden Bar's arrow dropped the leftmost
+    // app 0.2 s after launch, before the first read. The margin adds one more
+    // slot (an item and its spacing), so a bar with no room for another item
+    // counts as full. Counting a bar full that is not costs one more read
+    // after the collapse.
+    static let notchCrowdingMargin: CGFloat = 80
+
     static func resolve(inventory: [MenuBarInventoryItem],
                         separatorFrame: CGRect,
                         alwaysHiddenSeparatorFrame: CGRect?,
@@ -487,7 +513,28 @@ enum MenuBarLayoutResolver {
             // is never hidden because a sibling sits in the hidden section.
             layout.sections[key] = min(layout.sections[key] ?? section, section)
         }
+        if let arrowDisplay = arrowDisplay,
+           isCrowdedUpToNotch(inventory: inventory, display: arrowDisplay, isLTR: isLTR) {
+            layout.isIncomplete = true
+        }
         return layout
+    }
+
+    // Whether the items on `display` reach as close to its notch as a full bar
+    // puts them (`notchCrowdingMargin`). Items extend away from the notch on the
+    // side where the menu bar's extras are: right of it, or left of it in a
+    // right-to-left layout. Unreadable items have no frame and say nothing.
+    static func isCrowdedUpToNotch(inventory: [MenuBarInventoryItem], display: MenuBarDisplay, isLTR: Bool) -> Bool {
+        guard let notch = display.notch else { return false }
+        let frames = inventory.filter { !$0.isUnreadable && $0.frame.width > 0 }
+            .map(\.frame)
+            .filter { display.accessibilityFrame.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        if isLTR {
+            guard let leftmost = frames.filter({ $0.minX >= notch.upperBound }).map(\.minX).min() else { return false }
+            return leftmost - notch.upperBound <= notchCrowdingMargin
+        }
+        guard let rightmost = frames.filter({ $0.maxX <= notch.lowerBound }).map(\.maxX).max() else { return false }
+        return notch.lowerBound - rightmost <= notchCrowdingMargin
     }
 
     // Status items line up from the arrow's edge of each display (the right

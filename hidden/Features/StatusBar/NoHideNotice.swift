@@ -78,6 +78,11 @@ struct NoHideNoticeModel: Equatable {
                 title: "Nothing to hide".localized,
                 text: "Every icon is right of the arrow, so there is nothing to hide. Hold Command and drag the arrow to the right of the icons you want to hide.".localized,
                 action: nil)
+        case .macOSBlocksHiding:
+            return NoHideNoticeModel(
+                title: "macOS blocks hiding on this version".localized,
+                text: "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.".localized,
+                action: nil)
         }
     }
 }
@@ -150,7 +155,7 @@ final class ArrowNoticePresenter: NSObject, NSPopoverDelegate, NoHideNoticePrese
     init(runningFolder: @escaping () -> String = { RunningFolder.displayName(of: Bundle.main.bundleURL) },
          perform: @escaping (NoHideNoticeModel.Action) -> Void = ArrowNoticePresenter.performAction,
          showPopover: @escaping (NSPopover, NSStatusBarButton) -> Void = { popover, button in
-             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+             StatusPopoverAnchor.show(popover, from: button)
          },
          isOnScreen: @escaping (NSStatusBarButton) -> Bool = { $0.window?.screen != nil }) {
         self.runningFolder = runningFolder
@@ -191,6 +196,7 @@ final class ArrowNoticePresenter: NSObject, NSPopoverDelegate, NoHideNoticePrese
         content.preferredContentSize = size
         let popover = NSPopover()
         popover.behavior = .transient
+        popover.animates = false
         popover.contentViewController = content
         popover.delegate = self
         view.onAction = { [weak self] in

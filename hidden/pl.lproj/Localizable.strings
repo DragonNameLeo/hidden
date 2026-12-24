@@ -87,8 +87,14 @@ Jak wyświetlić ikony „Zawsze ukryte”:
 "Keyboard shortcut" = "Skrót klawiszowy";
 "Type a Shortcut…" = "Wpisz skrót…";
 "Clear" = "Wyczyść";
+"Also open « on a double click" = "Otwieraj też « dwukrotnym kliknięciem";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Kliknij dwukrotnie strzałkę lub naciśnij dwa razy skrót klawiszowy: pasek się rozwinie i otworzy się też przycisk « systemu macOS, dla ikon, które nie mieszczą się na pasku menu.";
 "Also show hidden icons when you" = "Pokaż ukryte ikony także, gdy";
 "Rest the pointer on the menu bar" = "Zatrzymasz wskaźnik na pasku menu";
+"Wait before showing" = "Czekaj przed pokazaniem";
+"Instantly" = "Od razu";
+"Hide when the pointer leaves the menu bar" = "Ukryj, gdy wskaźnik opuści pasek menu";
+"Waits while a menu from an icon is open." = "Czeka, dopóki jest otwarte menu ikony.";
 "Scroll down on the menu bar" = "Przewiniesz w dół na pasku menu";
 "Scroll up to hide them again." = "Przewiń w górę, aby je ponownie ukryć.";
 "Click empty space in the menu bar" = "Klikniesz puste miejsce na pasku menu";
@@ -327,3 +333,5 @@ Jak wyświetlić ikony „Zawsze ukryte”:
 "Restore" = "Przywróć";
 "Settings restored: %d" = "Przywrócone ustawienia: %d";
 "New icons hidden: %d" = "Ukryte nowe ikony: %d";
+"macOS blocks hiding on this version" = "Ta wersja macOS blokuje ukrywanie";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Ta wersja macOS nie pozwala Hidden Bar ukrywać ikon na pasku menu, więc wszystkie ikony pozostają widoczne. Twoje ustawienia zostają zachowane.";

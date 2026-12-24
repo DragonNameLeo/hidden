@@ -49,7 +49,8 @@ struct SettingsContext {
     var status: SettingsStatus {
         statusOverride ?? SettingsStatus.resolve(build: build, osMajorVersion: osMajorVersion,
                                                  runsFromApplicationsFolder: MenuBarEngineFactory.runsFromApplicationsFolder(),
-                                                 accessibilityMissing: AccessibilityPermission.shared.isMissing)
+                                                 accessibilityMissing: AccessibilityPermission.shared.isMissing,
+                                                 hidingBlockedByOS: NativeVisibilityEngine.hidingBlockedByOS)
     }
 }
 

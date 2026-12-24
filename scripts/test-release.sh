@@ -13,6 +13,7 @@
 # (prior-1.xml) and the 1.12.0 hand-run appcast (prior-2.xml), both with fixture signatures, and
 # the 1.12.0 notes and item as the golden output of `release-helper item`.
 
+# shellcheck disable=SC2034 # globals set here are read by the sourced release scripts (test seam)
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 F="$ROOT/scripts/fixtures/release"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/hb-release-test.XXXXXX")"
@@ -320,6 +321,36 @@ changelog() {
   check_changelog "$WORK/CHANGELOG.md" 1.12.0 && rc_is 1 check_changelog "$WORK/CHANGELOG.md" 1.13.0 && rc_is 1 check_changelog "$WORK/CHANGELOG.md" 1.12
 }
 t preflight-no-changelog changelog
+changelog_bracketed() { # `## [<version>]` (release-notes.sh) above a legacy `## v<version>` section
+  printf '# Changelog\n\n## [Unreleased]\n\n## [1.14.0] (2026-12-18)\n\n- y\n\n## v1.13.4 (2026-11-23)\n\n- x\n' > "$WORK/CHANGELOG-b.md"
+  check_changelog "$WORK/CHANGELOG-b.md" 1.14.0 && check_changelog "$WORK/CHANGELOG-b.md" 1.13.4 &&
+  rc_is 1 check_changelog "$WORK/CHANGELOG-b.md" 1.14 && rc_is 1 check_changelog "$WORK/CHANGELOG-b.md" 1.13.5 &&
+  printf '## [1.14.01] (2026-12-18)\n## v1.14.01 (2026-12-18)\n## [1x14x0]\n' > "$WORK/CHANGELOG-p.md" &&
+  rc_is 1 check_changelog "$WORK/CHANGELOG-p.md" 1.14.0
+}
+t preflight-changelog-bracketed-heading changelog_bracketed
+preflight_changelog_run() { # case-name version changelog-text : stage_preflight up to the CHANGELOG row (tools, tree stubbed)
+  local d="$WORK/pre-cl-$1"; mkdir -p "$d/out"; printf '%b' "$3" > "$d/CHANGELOG.md"
+  ( for x in xcodebuild xcrun codesign ditto xmllint plutil swiftc gh op curl shasum tar trash spctl otool defaults osascript; do eval "$x() { :; }"; done
+    check_clean_tree() { :; }; tree_state() { echo "abc1234 stub"; }
+    FAILED=0; N=0; ROWS_FILE="$d/rows.md"; : > "$ROWS_FILE"; OUT="$d/out"; VER="$2"; BUILD=30; CHANGELOG="$d/CHANGELOG.md"
+    stage_preflight "$d/no-such-notes.html" ) > "$d/stdout" 2>&1
+  echo $? > "$d/rc"
+}
+preflight_changelog() { # the shipping transition passes the CHANGELOG row; a missing version fails closed with exit 2
+  local d
+  preflight_changelog_run bracketed 1.14.0 '# Changelog\n\n## [1.14.0] (2026-12-18)\n\n- y\n\n## v1.13.4 (2026-11-23)\n\n- x\n'
+  preflight_changelog_run legacy 1.13.4 '# Changelog\n\n## v1.13.4 (2026-11-23)\n\n- x\n'
+  preflight_changelog_run missing 1.14.0 '# Changelog\n\n## [1.14.01] (2026-12-18)\n\n## v1.13.4 (2026-11-23)\n\n- x\n'
+  for d in bracketed legacy; do
+    grep -q 'CHANGELOG: section present' "$WORK/pre-cl-$d/stdout" && grep -q 'Release notes: FAIL' "$WORK/pre-cl-$d/stdout" ||
+      { echo "$d: $(grep -E 'CHANGELOG|FAIL' "$WORK/pre-cl-$d/stdout" | head -2 | tr '\n' ' ')"; return 1; }
+  done
+  [ "$(cat "$WORK/pre-cl-missing/rc")" = 2 ] && grep -q "CHANGELOG: FAIL: no '## \[1.14.0\]' or '## v1.14.0' section" "$WORK/pre-cl-missing/stdout" &&
+    ! grep -q 'Release notes' "$WORK/pre-cl-missing/stdout" ||
+    { echo "missing: rc $(cat "$WORK/pre-cl-missing/rc"), $(grep -E 'CHANGELOG|FAIL' "$WORK/pre-cl-missing/stdout" | head -2 | tr '\n' ' ')"; return 1; }
+}
+t preflight-changelog-row-bracketed-legacy-missing preflight_changelog
 tag_state() {
   STUB_TAG=absent check_tag_state 1.12.0 && STUB_TAG=published rc_is 1 check_tag_state 1.12.0 &&
   STUB_TAG=error rc_is 3 check_tag_state 1.12.0 && { DRAFT_NOTE=""; STUB_TAG=draft check_tag_state 1.12.0; } && [ -n "$DRAFT_NOTE" ]
@@ -503,6 +534,7 @@ main_run check-app-fails fail
 main_check_app_fails() {
   local d="$WORK/main-check-app-fails" c
   c="$d/out/checks.md"
+  # shellcheck disable=SC2010 # the marker names are fixed, plain words
   [ "$(cat "$d/rc")" = 1 ] && [ -f "$d/marks/build" ] && grep -q '^| [0-9]* | Signature: identity, timestamp, runtime | .* | FAIL: ' "$c" &&
   grep -q '^Result: FAILED (exit 1)' "$c" && ! grep -q 'Result: every check passed' "$c" &&
   [ -z "$(ls "$d/marks" | grep -v '^build$')" ]

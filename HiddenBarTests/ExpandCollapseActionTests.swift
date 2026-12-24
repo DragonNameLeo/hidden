@@ -224,3 +224,40 @@ final class FullBarDeactivationTests: XCTestCase {
         XCTAssertFalse(waits(CGPoint(x: 1300, y: 1190), [selfHiding(mainFrame)], barHeight: 0))
     }
 }
+
+final class DoublePressDetectorTests: XCTestCase {
+    private let start = Date(timeIntervalSinceReferenceDate: 0)
+
+    func testFirstPressIsSingle() {
+        var detector = DoublePressDetector(interval: 0.4)
+        XCTAssertFalse(detector.isDoublePress(at: start))
+    }
+
+    func testSecondPressWithinIntervalIsDouble() {
+        var detector = DoublePressDetector(interval: 0.4)
+        _ = detector.isDoublePress(at: start)
+        XCTAssertTrue(detector.isDoublePress(at: start.addingTimeInterval(0.3)))
+    }
+
+    func testSecondPressExactlyAtIntervalIsDouble() {
+        var detector = DoublePressDetector(interval: 0.4)
+        _ = detector.isDoublePress(at: start)
+        XCTAssertTrue(detector.isDoublePress(at: start.addingTimeInterval(0.4)))
+    }
+
+    func testSecondPressAfterIntervalStartsOver() {
+        var detector = DoublePressDetector(interval: 0.4)
+        _ = detector.isDoublePress(at: start)
+        XCTAssertFalse(detector.isDoublePress(at: start.addingTimeInterval(0.5)))
+        XCTAssertTrue(detector.isDoublePress(at: start.addingTimeInterval(0.8)))
+    }
+
+    // A triple press is a double press followed by a new single one, not two
+    // overlapping doubles.
+    func testThirdPressIsSingleAgain() {
+        var detector = DoublePressDetector(interval: 0.4)
+        _ = detector.isDoublePress(at: start)
+        XCTAssertTrue(detector.isDoublePress(at: start.addingTimeInterval(0.2)))
+        XCTAssertFalse(detector.isDoublePress(at: start.addingTimeInterval(0.3)))
+    }
+}

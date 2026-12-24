@@ -126,6 +126,46 @@ enum Preferences {
         }
     }
 
+    // Seconds the pointer rests on the menu bar before hover-to-expand opens
+    // it. Settings › General offers HoverDelayChoice.delays; `defaults write
+    // com.dwarvesv.minimalbar hoverToExpandDelay -float <s>` sets any value (0 opens at once). Unset, negative or over
+    // 5 s reads as the default.
+    static let defaultHoverToExpandDelay = HoverDelayChoice.defaultDelay
+    static var hoverToExpandDelay: TimeInterval {
+        get {
+            seconds(forKey: UserDefaults.Key.hoverToExpandDelay, default: defaultHoverToExpandDelay)
+        }
+        set {
+            AppDefaults.store.set(newValue, forKey: UserDefaults.Key.hoverToExpandDelay)
+            NotificationCenter.default.post(Notification(name: .prefsChanged))
+        }
+    }
+
+    // Collapse the bar as soon as the pointer leaves the menu bar, after it has
+    // been on the bar since the bar expanded. A switch in Settings › General,
+    // with an optional grace in `collapseWhenPointerLeavesDelay` (defaults only,
+    // 0 to 5 s, default 0).
+    static var collapseWhenPointerLeaves: Bool {
+        get {
+            AppDefaults.store.bool(forKey: UserDefaults.Key.collapseWhenPointerLeaves)
+        }
+        set {
+            AppDefaults.store.set(newValue, forKey: UserDefaults.Key.collapseWhenPointerLeaves)
+            NotificationCenter.default.post(Notification(name: .prefsChanged))
+        }
+    }
+
+    static var collapseWhenPointerLeavesDelay: TimeInterval {
+        seconds(forKey: UserDefaults.Key.collapseWhenPointerLeavesDelay, default: 0)
+    }
+
+    // A stored number of seconds from 0 to 5; anything else reads as the default.
+    private static func seconds(forKey key: String, default fallback: TimeInterval) -> TimeInterval {
+        guard let value = AppDefaults.store.object(forKey: key) as? NSNumber else { return fallback }
+        let seconds = value.doubleValue
+        return (0...5).contains(seconds) ? seconds : fallback
+    }
+
     // Reveal without aiming at the arrow: each gesture is its own opt-in switch.
     // Scroll down on the menu bar shows the hidden icons, scroll up hides them.
     static var revealOnScrollEnabled: Bool {
@@ -298,6 +338,19 @@ enum Preferences {
 
         set {
             AppDefaults.store.set(newValue, forKey: UserDefaults.Key.showWholeBarWhenCaptureStarts)
+            NotificationCenter.default.post(Notification(name: .prefsChanged))
+        }
+    }
+
+    // macOS 27, direct build: a double click on the arrow or a double press of
+    // the shortcut also opens macOS's « button. Off by default.
+    static var doublePressRevealsSystemOverflow: Bool {
+        get {
+            AppDefaults.store.bool(forKey: UserDefaults.Key.doublePressRevealsSystemOverflow)
+        }
+
+        set {
+            AppDefaults.store.set(newValue, forKey: UserDefaults.Key.doublePressRevealsSystemOverflow)
             NotificationCenter.default.post(Notification(name: .prefsChanged))
         }
     }

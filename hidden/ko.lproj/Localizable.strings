@@ -114,8 +114,14 @@
 "Keyboard shortcut" = "키보드 단축키";
 "Type a Shortcut…" = "단축키 입력…";
 "Clear" = "지우기";
+"Also open « on a double click" = "더블 클릭하면 «도 열기";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "화살표를 더블 클릭하거나 키보드 단축키를 두 번 누르면 막대가 펼쳐지고 macOS의 « 버튼도 열립니다. 메뉴 막대에 다 들어가지 않는 아이콘을 위한 기능입니다.";
 "Also show hidden icons when you" = "다음과 같이 해도 숨긴 아이콘 보기";
 "Rest the pointer on the menu bar" = "포인터를 메뉴 막대에 올려 두기";
+"Wait before showing" = "보이기 전 대기 시간";
+"Instantly" = "즉시";
+"Hide when the pointer leaves the menu bar" = "포인터가 메뉴 막대를 벗어나면 가리기";
+"Waits while a menu from an icon is open." = "아이콘의 메뉴가 열려 있는 동안에는 기다립니다.";
 "Scroll down on the menu bar" = "메뉴 막대에서 아래로 스크롤하기";
 "Scroll up to hide them again." = "위로 스크롤하면 다시 숨겨집니다.";
 "Click empty space in the menu bar" = "메뉴 막대 빈 곳 클릭하기";
@@ -326,3 +332,5 @@
 "Restore" = "복원";
 "Settings restored: %d" = "복원한 설정: %d개";
 "New icons hidden: %d" = "숨긴 새 아이콘: %d개";
+"macOS blocks hiding on this version" = "이 macOS 버전에서는 숨기기가 차단됩니다";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "이 macOS 버전은 Hidden Bar가 메뉴 막대 아이콘을 숨기지 못하게 막으므로 모든 아이콘이 계속 표시됩니다. 설정은 그대로 유지됩니다.";

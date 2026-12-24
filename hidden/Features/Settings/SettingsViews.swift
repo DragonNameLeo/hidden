@@ -84,6 +84,10 @@ final class StatusCardView: NSView {
             titleLabel.stringValue = "This App Store version can't hide icons on macOS 27".localized
             captionLabel.stringValue = "Apple's sandbox blocks hiding on macOS 27. Your settings below are kept.".localized
             buttonKey = "Learn More…"
+        case .macOSBlocksHiding:
+            titleLabel.stringValue = "macOS blocks hiding on this version".localized
+            captionLabel.stringValue = "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.".localized
+            buttonKey = nil
         }
         button.isHidden = buttonKey == nil
         button.title = buttonKey?.localized ?? ""
@@ -116,6 +120,7 @@ private final class StatusBadgeView: NSView {
         case .needsAccessibility: symbol = "exclamationmark"
         case .outsideApplications: symbol = "folder"
         case .appStoreOnMacOS27: symbol = "bag"
+        case .macOSBlocksHiding: symbol = "eye.slash"
         }
         let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .bold)
         guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config) else { return }

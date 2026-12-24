@@ -87,8 +87,14 @@ Zum Anzeigen der permanent ausgeblendeten Symbole:
 "Keyboard shortcut" = "Tastatur-Shortcut";
 "Type a Shortcut…" = "Shortcut eingeben…";
 "Clear" = "Löschen";
+"Also open « on a double click" = "Bei Doppelklick auch « öffnen";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Doppelklicke auf den Pfeil oder drücke den Tastatur-Shortcut zweimal: Die Leiste wird erweitert und auch die Taste « von macOS öffnet sich, in der sich die Symbole befinden, die nicht in die Menüleiste passen.";
 "Also show hidden icons when you" = "Ausgeblendete Symbole auch anzeigen durch";
 "Rest the pointer on the menu bar" = "Zeiger auf der Menüleiste ruhen lassen";
+"Wait before showing" = "Warten vor dem Einblenden";
+"Instantly" = "Sofort";
+"Hide when the pointer leaves the menu bar" = "Ausblenden, wenn der Zeiger die Menüleiste verlässt";
+"Waits while a menu from an icon is open." = "Wartet, solange ein Menü eines Symbols geöffnet ist.";
 "Scroll down on the menu bar" = "In der Menüleiste nach unten scrollen";
 "Scroll up to hide them again." = "Nach oben scrollen, um sie wieder auszublenden.";
 "Click empty space in the menu bar" = "Auf eine freie Stelle der Menüleiste klicken";
@@ -327,3 +333,5 @@ Zum Anzeigen der permanent ausgeblendeten Symbole:
 "Restore" = "Wiederherstellen";
 "Settings restored: %d" = "Einstellungen wiederhergestellt: %d";
 "New icons hidden: %d" = "Ausgeblendete neue Symbole: %d";
+"macOS blocks hiding on this version" = "Dieses macOS verhindert das Ausblenden";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Diese macOS-Version hindert Hidden Bar daran, Symbole in der Menüleiste auszublenden, daher bleiben alle Symbole sichtbar. Deine Einstellungen bleiben erhalten.";

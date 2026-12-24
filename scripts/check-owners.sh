@@ -4,10 +4,11 @@
 #   bash scripts/check-owners.sh
 #
 # Every tracked file under scripts/, .githooks/ and .github/workflows/ needs a row in
-# docs/team/OWNERS.md: a first cell that holds the path in backticks and an
-# owner cell. An owner is an @login or a named agent; an agent owner also names
-# a sponsor. A row for a path that no longer exists, and an owner still set to
-# the placeholder @TODO, are reported as notes only. Exit 1 lists each offender.
+# docs/team/OWNERS.md (or root OWNERS.md when docs/team/OWNERS.md is absent): a first
+# cell that holds the path in backticks and an owner cell. An owner is an @login or a
+# named agent; an agent owner also names a sponsor. A row for a path that no longer
+# exists, and an owner still set to the placeholder @TODO, are reported as notes only.
+# Exit 1 lists each offender.
 set -euo pipefail
 # The tree to check is the git work tree of the current folder, not the folder
 # of this script: CI runs the base copy of this script inside the PR head.
@@ -16,9 +17,21 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null || {
     exit 2
 }
 
-OWNERS=docs/team/OWNERS.md
-if [ ! -f "$OWNERS" ]; then
-    echo "owners: $OWNERS is missing" >&2
+# The tree is a PR head, so a symlink here could point at a file on the runner.
+# Treat a symlinked OWNERS file as untrusted and refuse to read it.
+for candidate in docs/team/OWNERS.md OWNERS.md; do
+    if [ -L "$candidate" ]; then
+        echo "owners: $candidate is a symlink; it must be a regular file" >&2
+        exit 1
+    fi
+done
+
+if [ -f "docs/team/OWNERS.md" ]; then
+    OWNERS="docs/team/OWNERS.md"
+elif [ -f "OWNERS.md" ]; then
+    OWNERS="OWNERS.md"
+else
+    echo "owners: docs/team/OWNERS.md (or OWNERS.md) is missing" >&2
     exit 1
 fi
 

@@ -29,7 +29,7 @@ final class NoHideNoticeTests: XCTestCase {
 
     func testAutomaticRequestNeverShows() {
         let policy = NoHideNoticePolicy()
-        for reason: NoHideReason in [.outsideApplications, .unkeepableIcons(names: ["A"]), .accessibilityNeeded, .everythingRightOfArrow] {
+        for reason: NoHideReason in [.outsideApplications, .unkeepableIcons(names: ["A"]), .accessibilityNeeded, .everythingRightOfArrow, .macOSBlocksHiding] {
             XCTAssertFalse(policy.shouldShow(reason, userInitiated: false, isNoticeShowing: false), "\(reason)")
         }
     }
@@ -44,6 +44,17 @@ final class NoHideNoticeTests: XCTestCase {
     }
 
     // MARK: texts
+
+    func testMacOSBlockSaysSoPlainlyAndOffersNoButton() {
+        let model = NoHideNoticeModel.make(.macOSBlocksHiding, runningFolder: "Downloads")
+        XCTAssertEqual(model.title, "macOS blocks hiding on this version".localized)
+        XCTAssertEqual(model.text, "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.".localized)
+        XCTAssertNil(model.action, "nothing the user does lifts it")
+        XCTAssertNil(model.buttonTitle)
+        for jargon in ["XPC", "entitlement", "assertion"] {
+            XCTAssertFalse((model.title + model.text).contains(jargon), jargon)
+        }
+    }
 
     func testOutsideApplicationsReusesTheStatusCardAndOffersTheMove() {
         let model = NoHideNoticeModel.make(.outsideApplications, runningFolder: "Downloads")

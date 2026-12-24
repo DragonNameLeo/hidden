@@ -14,14 +14,18 @@
 |---|---|---|---|
 | `scripts/agent-guard.sh` | Claude Code hook: block a bare gh pr merge, a push to default branch, and a commit on default branch | @tieubao | |
 | `scripts/agent-lessons.sh` | Print the lesson index `.claude/memory/MEMORY.md` at session start | @tieubao | |
-| `scripts/check-features-sync.sh` | Keep `docs/FEATURES.md` true to the code when present | @tieubao | |
-| `scripts/check-no-tenant-leak.sh` | Fail when a tracked file holds a personal home path, personal email, or denylist match | @tieubao | |
+| `scripts/check-features-sync.sh` | Keep a features inventory true to the code when present | @tieubao | |
+| `scripts/check-no-private-data.sh` | Fail when a tracked file holds a personal home path, personal email, or optional denylist match | @tieubao | |
+| `scripts/check-no-tenant-leak.sh` | Deprecated wrapper for `scripts/check-no-private-data.sh`: prints a warning, then runs it | @tieubao | |
 | `scripts/check-owners.sh` | Fail when a script, hook, or workflow has no owner row | @tieubao | |
-| `scripts/check.sh` | Local pre-push check: owners, secret scan, tenant leak, and PR shape | @tieubao | |
+| `scripts/check.sh` | Local pre-push check: owners, secret scan, private-data leak, doc gate, and PR shape | @tieubao | |
+| `scripts/doc-gate.sh` | Doc freshness gate of a PR: runs `repokit doc-check --changed` over the diff when a trusted repokit is on PATH, else skips | @tieubao | |
 | `scripts/doctor.sh` | Check local git, bash, gh, git hooks path, and hook exec bits; `--fix` enables hooks | @tieubao | |
-| `scripts/negctl.sh` | Negative control runner: test, break, require red, restore, require green | @tieubao | |
+| `scripts/negative-control.sh` | Negative control runner: test, break, require red, restore, require green | @tieubao | |
+| `scripts/negctl.sh` | Deprecated wrapper for `scripts/negative-control.sh`: prints a warning, then runs it | @tieubao | |
 | `scripts/pr-merge.sh` | Merge guard: squash-merge green, non-draft, conflict-free PRs; enforces harness/door checks | @tieubao | |
-| `scripts/pr-shape.sh` | PR shape check: title, proof file and marker, issue link, dashes, shellcheck, changelog, rule mirror | @tieubao | |
+| `scripts/pr-shape.sh` | PR shape check: title, proof file and marker, issue link, dashes, shellcheck, changelog, layout, rule mirror | @tieubao | |
+| `scripts/proof-index.sh` | Generate verification proof index from `docs/verification/*.md` so PRs never edit shared index lines | @tieubao | |
 | `scripts/release-notes.sh` | Print release notes of one `CHANGELOG.md` section from tagged lines | @tieubao | |
 | `scripts/secret-scan.sh` | Fail when a tracked file holds a secret value or credential file | @tieubao | |
 
@@ -72,7 +76,7 @@
 | Path | What it does | Owner | Sponsor |
 |---|---|---|---|
 | `.githooks/pre-commit` | Refuse commits directly on the default branch | @tieubao | |
-| `.githooks/pre-push` | Run `scripts/check.sh` before a push leaves the machine | @tieubao | |
+| `.githooks/pre-push` | Run `scripts/check.sh --static` before a push leaves the machine | @tieubao | |
 
 ## Workflows
 
@@ -80,4 +84,5 @@
 |---|---|---|---|
 | `.github/workflows/ci.yml` | Build and test both Xcode schemes (Direct and App Store) on GitHub-hosted runners | @tieubao | |
 | `.github/workflows/pr-proof.yml` | Run `scripts/pr-proof-check.sh` on pull requests targeting `develop` | @tieubao | |
-| `.github/workflows/repokit.yml` | Run base-branch repokit PR harness checks (`pr-shape`, `check-owners`, `secret-scan`, `check-no-tenant-leak`) on `pull_request_target` | @tieubao | |
+| `.github/workflows/repokit-docs.yml` | Reconcile roadmap rows with issue state and run doc precheck on schedule or dispatch | @tieubao | |
+| `.github/workflows/repokit.yml` | Run base-branch `pr-checks` (plus compat `pr-shape`), doc gate, owners, secret, and private-data scans on `pull_request_target` | @tieubao | |

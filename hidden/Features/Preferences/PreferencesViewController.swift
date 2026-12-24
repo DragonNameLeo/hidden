@@ -13,12 +13,14 @@ class PreferencesViewController: SettingsPaneController {
 
     static let hoverToExpandCheckBoxIdentifier = NSUserInterfaceItemIdentifier(UserDefaults.Key.hoverToExpand)
     static let autoHidePopupIdentifier = NSUserInterfaceItemIdentifier(UserDefaults.Key.isAutoHide)
+    static let hoverDelayPopupIdentifier = NSUserInterfaceItemIdentifier(UserDefaults.Key.hoverToExpandDelay)
     static let languagePopupIdentifier = NSUserInterfaceItemIdentifier(LanguagePreferences.appleLanguagesKey)
 
     let statusCard = StatusCardView()
     let preview = MenuBarPreviewView()
     private let previewCaption = SettingsForm.caption("")
     private let autoHidePopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let hoverDelayPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     let shortcutRecorder = ShortcutRecorderRow(key: UserDefaults.Key.globalKey)
     private(set) var findShortcutRecorder: ShortcutRecorderRow?
     private var accessibilityValue: NSTextField?
@@ -81,6 +83,17 @@ class PreferencesViewController: SettingsPaneController {
             SettingsForm.row("Keyboard shortcut".localized, control: shortcutRecorder),
         ]
         everydayRows.append(contentsOf: findHiddenIconRows())
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        if context.usesNativeEngine {
+            let doublePress = boundSwitch(
+                UserDefaults.Key.doublePressRevealsSystemOverflow,
+                read: { Preferences.doublePressRevealsSystemOverflow },
+                write: { Preferences.doublePressRevealsSystemOverflow = $0 })
+            everydayRows.append(SettingsForm.row("Also open « on a double click".localized,
+                                                 caption: "Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar.".localized,
+                                                 control: doublePress))
+        }
+        #endif
         addSection(nil, rows: everydayRows, spacingBefore: 16)
         addRevealSection(hover: hover)
         #if HIDDENBAR_NATIVE_VISIBILITY
@@ -190,8 +203,26 @@ class PreferencesViewController: SettingsPaneController {
                                  write: { Preferences.revealOnScrollEnabled = $0 })
         let shake = boundSwitch(UserDefaults.Key.revealOnShakeEnabled, read: { Preferences.revealOnShakeEnabled },
                                 write: { Preferences.revealOnShakeEnabled = $0 })
+        for seconds in HoverDelayChoice.delays {
+            hoverDelayPopup.addItem(withTitle: HoverDelayChoice.title(for: seconds))
+        }
+        hoverDelayPopup.identifier = Self.hoverDelayPopupIdentifier
+        hoverDelayPopup.controlSize = .regular
+        hoverDelayPopup.target = self
+        hoverDelayPopup.action = #selector(hoverDelayChanged(_:))
+        let leave = boundSwitch(UserDefaults.Key.collapseWhenPointerLeaves,
+                                read: { Preferences.collapseWhenPointerLeaves },
+                                write: { Preferences.collapseWhenPointerLeaves = $0 })
+        onRefresh { [weak self] in
+            guard let self = self else { return }
+            self.hoverDelayPopup.selectItem(at: HoverDelayChoice.index(for: Preferences.hoverToExpandDelay))
+            self.hoverDelayPopup.isEnabled = Preferences.hoverToExpand
+        }
         var rows = [
             SettingsForm.row("Rest the pointer on the menu bar".localized, control: hover),
+            SettingsForm.row("Wait before showing".localized, control: hoverDelayPopup),
+            SettingsForm.row("Hide when the pointer leaves the menu bar".localized,
+                             caption: "Waits while a menu from an icon is open.".localized, control: leave),
             SettingsForm.row("Scroll down on the menu bar".localized,
                              caption: "Scroll up to hide them again.".localized, control: scroll),
         ]
@@ -308,6 +339,8 @@ class PreferencesViewController: SettingsPaneController {
             #if HIDDENBAR_NATIVE_VISIBILITY
             AppStoreMigration.shared.offerMoveFromSettings()
             #endif
+        case .macOSBlocksHiding:
+            break
         case .appStoreOnMacOS27:
             #if !HIDDENBAR_NATIVE_VISIBILITY
             MacOS27Notice.shared.showFromSettings()
@@ -327,6 +360,12 @@ class PreferencesViewController: SettingsPaneController {
             alert.alertStyle = .warning
             alert.runModal()
         }
+    }
+
+    @objc func hoverDelayChanged(_ sender: NSPopUpButton) {
+        let index = sender.indexOfSelectedItem
+        guard HoverDelayChoice.delays.indices.contains(index) else { return }
+        Preferences.hoverToExpandDelay = HoverDelayChoice.delays[index]
     }
 
     @objc func autoHideChanged(_ sender: NSPopUpButton) {

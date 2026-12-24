@@ -35,6 +35,7 @@ How a public repo takes changes from maintainers and from outside contributors, 
 | A contributing guide (BLD-09) | A stranger cannot ask the team in the hallway. The guide says how to build, test and get a PR reviewed. |
 | A license (REL-05) | Without one the code is all rights reserved, and an outside PR has no terms to land under. |
 | Local check (VER-01) | CI should confirm what the author already knows, not discover it. |
+| Host-safe local tests (VER-01) | `HiddenTests` has a test host, so running it starts a second `Hidden Bar.app` on the desktop of whoever ran it. A live host runs `scripts/test.sh --unit-only`; app-hosted tests run in a Lume VM or in CI, and the script refuses to start them anywhere else. |
 | Proof with a negative control (VER-02, VER-03) | A maintainer can re-run the proof. A test that never went red proves nothing. |
 | PR template (MRG-01) | Four sections, so a reviewer finds the demo and the proof in the same place every time. |
 | Conventional title (MRG-02) | The title becomes the commit subject on main. |
@@ -48,7 +49,7 @@ How a public repo takes changes from maintainers and from outside contributors, 
 | Proof marker and evidence (VER-04, VER-05) | A `no-proof:` line with no real reason is a skipped check in disguise. Evidence on a side branch is lost when the branch is deleted, so it stays in the PR. |
 | One-way doors (MRG-04) | A change that is hard to undo needs a second person. The guard reads the door paths from the base branch, so the PR cannot edit its own door, and it counts only a maintainer's approval of the head commit (with no `maintainers` list: an owner, member or collaborator). A repo with one maintainer has no second person: that maintainer's own merge is the yes. |
 | Tests for every stack (CI-03) | A stack with no test job is a stack nobody tests. The tests run under `pull_request`, where a fork PR gets no secret. |
-| Changelog and release notes (REL-01, REL-02, REL-04) | A tagged line per product change makes release notes a script, not a chore. The release channel is written down, so a release does not depend on one person's memory. |
+| Changelog and release notes (REL-01, REL-02, REL-04) | Feature PRs add tagged fragments under `.changes/` instead of editing `CHANGELOG.md`, so parallel PRs never conflict and release notes stay scripted (missing fragments are advisory; only release PRs edit `CHANGELOG.md`). The release channel is written down, so a release does not depend on one person's memory. |
 | Design (DSN-01, DSN-02) | An agent builds what the files say. The system design and the design guideline are files, so the agent reads them before it builds. |
 
 ## One-way doors

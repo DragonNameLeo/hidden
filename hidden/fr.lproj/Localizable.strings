@@ -89,8 +89,14 @@ Utilisez la fonction de section toujours cachée pour garder vos icônes bien ra
 "Keyboard shortcut" = "Raccourci clavier";
 "Type a Shortcut…" = "Saisissez un raccourci…";
 "Clear" = "Effacer";
+"Also open « on a double click" = "Ouvrir aussi « par un double-clic";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Double-cliquez sur la flèche ou appuyez deux fois sur le raccourci clavier : la barre se développe et le bouton « de macOS s’ouvre aussi, pour les icônes qui ne tiennent pas dans la barre des menus.";
 "Also show hidden icons when you" = "Afficher aussi les icônes masquées lorsque vous";
 "Rest the pointer on the menu bar" = "Maintenez le pointeur sur la barre des menus";
+"Wait before showing" = "Délai avant l’affichage";
+"Instantly" = "Immédiatement";
+"Hide when the pointer leaves the menu bar" = "Masquer lorsque le pointeur quitte la barre des menus";
+"Waits while a menu from an icon is open." = "Attend tant qu’un menu d’une icône est ouvert.";
 "Scroll down on the menu bar" = "Faites défiler vers le bas sur la barre des menus";
 "Scroll up to hide them again." = "Faites défiler vers le haut pour les masquer à nouveau.";
 "Click empty space in the menu bar" = "Cliquez sur un espace vide de la barre des menus";
@@ -329,3 +335,5 @@ Utilisez la fonction de section toujours cachée pour garder vos icônes bien ra
 "Restore" = "Restaurer";
 "Settings restored: %d" = "Réglages restaurés : %d";
 "New icons hidden: %d" = "Nouvelles icônes masquées : %d";
+"macOS blocks hiding on this version" = "Cette version de macOS bloque le masquage";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Cette version de macOS empêche Hidden Bar de masquer les icônes de la barre des menus : toutes les icônes restent visibles. Vos réglages sont conservés.";

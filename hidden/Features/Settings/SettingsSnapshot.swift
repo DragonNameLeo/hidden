@@ -34,7 +34,7 @@ enum SettingsSnapshot {
                       to: dir.appendingPathComponent("\(build)-\(tab.rawValue)-\(mode).png"))
             }
             // Every status card state, through the same General pane.
-            for status in [SettingsStatus.working, .needsAccessibility, .outsideApplications, .appStoreOnMacOS27] {
+            for status in [SettingsStatus.working, .needsAccessibility, .outsideApplications, .appStoreOnMacOS27, .macOSBlocksHiding] {
                 var context = live
                 context.statusOverride = status
                 if status == .appStoreOnMacOS27 { context.build = .appStore }

@@ -14,6 +14,7 @@
 # the verify step, and no write in the script bypasses its mut wrapper.
 # One PASS/FAIL line per case; exit 0 only when no case failed.
 
+# shellcheck disable=SC2034 # globals set here are read by the sourced release scripts (test seam)
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/hb-publish-test.XXXXXX")"
 WORK="$(cd "$WORK" && pwd -P)"
@@ -234,8 +235,33 @@ t refuse-checks-md-not-all-passed failed_fixture_refuses
 t refuse-project-version-disagrees refuses projver 'Versions: REFUSED, project file is 1.13.5' bump_project --dir build/release-1.13.4
 t refuse-zip-name-disagrees refuses zipname 'Versions: REFUSED, stray Hidden-Bar-v1.13.5-macos.zip' zip_stray
 t refuse-sha256sums-mismatch refuses sums 'SHA256SUMS: REFUSED' zip_tampered
-t refuse-changelog-section-missing refuses nosection "no '## v1.13.4 (<date>)' heading" section_missing
+t refuse-changelog-section-missing refuses nosection "no '## [1.13.4]' or '## v1.13.4' heading" section_missing
 t refuse-changelog-section-empty refuses emptysection "section at 4596656 is empty" section_empty
+section_prefix_only() { printf '# Changelog\n\n## [1.13.40] (2026-11-23)\n\n- Not it.\n\n## v1.13.40 (2026-11-23)\n\n- Not it.\n' > "$1/CHANGELOG.md"; }
+t refuse-changelog-version-prefix-only refuses prefixonly "no '## [1.13.4]' or '## v1.13.4' heading" section_prefix_only
+section_bracketed_empty() { printf '# Changelog\n\n## [1.13.4] (2026-11-23)\n\n## v1.13.3 (2026-11-23)\n\n- Older.\n' > "$1/CHANGELOG.md"; }
+t refuse-changelog-bracketed-section-empty refuses bracketempty "section at 4596656 is empty" section_bracketed_empty
+
+dry_run_bracketed() { # `## [<version>]` (release-notes.sh) above a legacy `## v<version>` section
+  local d o rc; d="$(fixture bracketed)"
+  printf '# Changelog\n\n## [Unreleased]\n\n## [1.13.4] (2026-11-23)\n\n### Fixed\n- A fixture fix.\n\n## v1.13.3 (2026-11-23)\n\n### Fixed\n- Older.\n' > "$d/CHANGELOG.md"
+  o="$(pub "$d" 2>&1)"; rc=$?
+  [ "$rc" = 0 ] || { echo "rc $rc: $(printf '%s' "$o" | grep REFUSED | head -2)"; return 1; }
+  printf '%s' "$o" | grep -qF "  | - A fixture fix." && ! printf '%s' "$o" | grep -qF "  | - Older." || { echo "plan body wrong"; return 1; }
+}
+t dry-run-accepts-bracketed-heading dry_run_bracketed
+
+section_of() { # version changelog-text : changelog_section from publish-release.sh on the text
+  ( eval "$(sed -n '/^changelog_section()/,/^}/p' "$ROOT/scripts/publish-release.sh")"; printf '%b' "$2" | changelog_section "$1" )
+}
+section_transition() { # the shipping transition: a bracketed section stops at the legacy heading below it, and back
+  local cl='# Changelog\n\n## [Unreleased]\n\n## [1.14.0] (2026-12-18)\n\n### Added\n- New.\n\n## v1.13.4 (2026-11-23)\n\n### Fixed\n- Old.\n\n## v1.13.3 (2026-11-23)\n\n- Older.\n'
+  [ "$(section_of 1.14.0 "$cl")" = "$(printf '### Added\n- New.')" ] || { echo "1.14.0 section: $(section_of 1.14.0 "$cl" | tr '\n' '|')"; return 1; }
+  [ "$(section_of 1.13.4 "$cl")" = "$(printf '### Fixed\n- Old.')" ] || { echo "1.13.4 section: $(section_of 1.13.4 "$cl" | tr '\n' '|')"; return 1; }
+  [ "$(section_of 1.13.4 '## v1.13.4\n- Bare.\n## [1.13.3]\n- No.\n')" = "- Bare." ] || { echo "bare legacy heading or bracketed stop failed"; return 1; }
+  [ -z "$(section_of 1.14 "$cl")" ] && [ -z "$(section_of 1.14.0 '## [1.14.01] (2026-12-18)\n- No.\n## v1.14.0x\n- No.\n')" ] || { echo "matched a version prefix"; return 1; }
+}
+t changelog-section-bracketed-then-legacy section_transition
 t refuse-local-tag-exists refuse_env localtag 'Tag (local): REFUSED' STUB_LOCAL_TAG=1
 t refuse-origin-tag-exists refuse_env remotetag 'Tag (origin): REFUSED, tag v1.13.4 already exists' STUB_REMOTE_TAG=1
 t refuse-origin-unreachable-fails-closed refuse_env lsfail 'Tag (origin): REFUSED, git ls-remote failed' STUB_LSREMOTE_FAIL=1

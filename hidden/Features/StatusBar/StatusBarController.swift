@@ -129,9 +129,17 @@ class StatusBarController: MenuBarItemProvider {
     #endif
 
     private var hoverMonitor: Any?
+    // Global monitors get no events for this app's own windows, so a pointer
+    // resting on the arrow or a separator needs a local monitor as well.
+    private var hoverLocalMonitor: Any?
     private var pinnedSectionsObserver: NSObjectProtocol?
     private var pauseHidingObserver: NSObjectProtocol?
     private var hoverDwellTimer: Timer?
+    // Collapse-when-pointer-leaves: the grace (or retry) timer, and whether the
+    // pointer has been on the bar since it last expanded. A bar opened from the
+    // keyboard with the pointer elsewhere is not closed by the next move.
+    private var pointerLeftTimer: Timer?
+    private var pointerVisitedBarSinceExpand = false
 
     // True while the pointer sits in any screen's menu bar band, using the
     // shared auto-hide-safe height floor (including the status window's height
@@ -207,42 +215,147 @@ class StatusBarController: MenuBarItemProvider {
         pinnedSectionsObserver.map(NotificationCenter.default.removeObserver)
         pauseHidingObserver.map(NotificationCenter.default.removeObserver)
         hoverDwellTimer?.invalidate()
+        pointerLeftTimer?.invalidate()
+        if let monitor = hoverLocalMonitor { NSEvent.removeMonitor(monitor) }
         if let monitor = hoverMonitor {
             NSEvent.removeMonitor(monitor)
         }
     }
 
     // Opt-in via the Preferences checkbox (or `defaults write com.dwarvesv.minimalbar
-    // hoverToExpand -bool true` before launch). No monitor exists unless the pref is
-    // true; flipping it installs or removes the monitor at once.
+    // hoverToExpand -bool true` before launch), or collapseWhenPointerLeaves. No
+    // monitor exists unless one of them is true; flipping hover in Settings
+    // installs or removes the monitors at once.
     @objc private func syncHoverToExpand() {
-        guard Preferences.hoverToExpand else {
+        guard Preferences.hoverToExpand || Preferences.collapseWhenPointerLeaves else {
             if let monitor = hoverMonitor { NSEvent.removeMonitor(monitor) }
+            if let monitor = hoverLocalMonitor { NSEvent.removeMonitor(monitor) }
             hoverMonitor = nil
-            hoverDwellTimer?.invalidate()
-            hoverDwellTimer = nil
+            hoverLocalMonitor = nil
+            cancelHoverDwell()
+            cancelPointerLeft()
             return
         }
+        // Only one of the two may be on: drop the other's pending timer at once.
+        if !Preferences.hoverToExpand { cancelHoverDwell() }
+        if !Preferences.collapseWhenPointerLeaves {
+            cancelPointerLeft()
+            pointerVisitedBarSinceExpand = false
+        }
         guard hoverMonitor == nil else { return }
-        NSLog("HoverToExpand: enabled, installing global mouse monitor")
+        NSLog("HoverToExpand: installing global and local mouse monitors")
         hoverMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+            self?.handleHoverMouseMoved()
+        }
+        hoverLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
+            self?.handleHoverMouseMoved()
+            return event
+        }
+    }
+
+    private func handleHoverMouseMoved() {
+        let inBar = isMouseInMenuBar
+        if isCollapsed {
+            cancelPointerLeft()
+            handleHoverWhileCollapsed(inBar: inBar)
+        } else {
+            cancelHoverDwell()
+            handlePointerWhileExpanded(inBar: inBar)
+        }
+    }
+
+    // The dwell (Preferences.hoverToExpandDelay, 0.3 s unless set) keeps a
+    // pointer merely passing through from expanding the bar; 0 expands at once.
+    private func handleHoverWhileCollapsed(inBar: Bool) {
+        guard Preferences.hoverToExpand, inBar else {
+            cancelHoverDwell()
+            return
+        }
+        guard hoverDwellTimer == nil else { return }
+        let dwell = Preferences.hoverToExpandDelay
+        guard dwell > 0 else {
+            expandFromHover()
+            return
+        }
+        hoverDwellTimer = Self.scheduleCommonModes(dwell) { [weak self] in
             guard let self = self else { return }
-            guard self.isCollapsed && self.isMouseInMenuBar else {
-                self.hoverDwellTimer?.invalidate()
-                self.hoverDwellTimer = nil
-                return
-            }
-            // Short dwell so a pointer merely passing through doesn't expand.
-            guard self.hoverDwellTimer == nil else { return }
-            self.hoverDwellTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
-                guard let self = self else { return }
-                self.hoverDwellTimer = nil
-                if self.isCollapsed && self.isMouseInMenuBar {
-                    self.menuBarEngine.userChangedBar()
-                    self.expandMenubar()
-                }
+            self.hoverDwellTimer = nil
+            // The monitors stay while collapseWhenPointerLeaves is on, so hover
+            // may have been turned off since this timer started.
+            if Preferences.hoverToExpand && self.isCollapsed && self.isMouseInMenuBar {
+                self.expandFromHover()
             }
         }
+    }
+
+    private func handlePointerWhileExpanded(inBar: Bool) {
+        guard Preferences.collapseWhenPointerLeaves else {
+            cancelPointerLeft()
+            return
+        }
+        if inBar {
+            pointerVisitedBarSinceExpand = true
+            cancelPointerLeft()
+            return
+        }
+        guard pointerVisitedBarSinceExpand, pointerLeftTimer == nil else { return }
+        let grace = Preferences.collapseWhenPointerLeavesDelay
+        guard grace > 0 else {
+            collapseAfterPointerLeft()
+            return
+        }
+        schedulePointerLeftCheck(after: grace)
+    }
+
+    // A menu or popup from an icon, the Settings window or this app's own menu
+    // holds the bar open; the check then runs again every half second (not on
+    // every move, which would read the window list each time).
+    private func collapseAfterPointerLeft() {
+        guard !isCollapsed, !isMouseInMenuBar else { return }
+        if isShowingOwnMenu || defersCollapseApartFromPointer {
+            schedulePointerLeftCheck(after: 0.5)
+            return
+        }
+        // One collapse per visit. The native collapse is async and can be
+        // refused, so isCollapsed may stay false; without this reset every
+        // move off the bar would read the window list and collapse again.
+        pointerVisitedBarSinceExpand = false
+        menuBarEngine.userChangedBar()
+        collapseMenuBar()
+    }
+
+    private func schedulePointerLeftCheck(after seconds: TimeInterval) {
+        pointerLeftTimer?.invalidate()
+        pointerLeftTimer = Self.scheduleCommonModes(seconds) { [weak self] in
+            guard let self = self else { return }
+            self.pointerLeftTimer = nil
+            if Preferences.collapseWhenPointerLeaves {
+                self.collapseAfterPointerLeft()
+            }
+        }
+    }
+
+    private func cancelHoverDwell() {
+        hoverDwellTimer?.invalidate()
+        hoverDwellTimer = nil
+    }
+
+    private func cancelPointerLeft() {
+        pointerLeftTimer?.invalidate()
+        pointerLeftTimer = nil
+    }
+
+    // Common modes: a timer in the default mode alone stalls while the run
+    // loop tracks events (a highlighted status button, an open menu).
+    private static func scheduleCommonModes(_ seconds: TimeInterval, _ fire: @escaping () -> Void) -> Timer {
+        let timer = Timer(timeInterval: seconds, repeats: false) { _ in fire() }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
+    }
+
+    private func expandFromHover() {
+        menuBarEngine.userChangedBar()
+        expandMenubar()
     }
     
     // Same rule as hover: monitors exist only while their pref is on.
@@ -362,6 +475,11 @@ class StatusBarController: MenuBarItemProvider {
         case .ignore:
             break
         case .toggle:
+            // The first click of a double click already toggled; the second
+            // does what a double press of the shortcut does.
+            if opensSystemOverflowOnDoublePress, arrowClicks.isDoublePress(at: Date()) {
+                return expandAndOpenSystemOverflow()
+            }
             let wasCollapsed = isCollapsed
             self.expandCollapseIfNeeded()
             if wasCollapsed && action.mayShowArrivalsPrompt { showArrivalsIfWaiting() }
@@ -464,6 +582,50 @@ class StatusBarController: MenuBarItemProvider {
         }
     }
     
+    private var shortcutPresses = DoublePressDetector(interval: NSEvent.doubleClickInterval)
+    private var arrowClicks = DoublePressDetector(interval: NSEvent.doubleClickInterval)
+    #if HIDDENBAR_NATIVE_VISIBILITY
+    private lazy var systemOverflow = SystemOverflowIndicator()
+    #endif
+
+    private var opensSystemOverflowOnDoublePress: Bool {
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        return menuBarEngine is NativeVisibilityEngine && Preferences.doublePressRevealsSystemOverflow
+        #else
+        return false
+        #endif
+    }
+
+    // A single press toggles as before. A double press, when enabled, ends with
+    // the bar expanded and macOS's « open.
+    func handleShortcutPress() {
+        guard opensSystemOverflowOnDoublePress, shortcutPresses.isDoublePress(at: Date()) else {
+            return expandCollapseIfNeeded()
+        }
+        expandAndOpenSystemOverflow()
+    }
+
+    // Ends expanded with macOS's « open, whichever way the first press or click
+    // of the pair went. The toggle guard is bypassed: it would drop this press.
+    private func expandAndOpenSystemOverflow() {
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        menuBarEngine.userChangedBar()
+        if isCollapsed {
+            expandMenubar(userInitiated: true)
+        } else if menuBarEngine.state == .calibrating {
+            // The first press started a collapse that has not landed yet;
+            // expanding supersedes it, and its completion never runs.
+            menuBarEngine.expand()
+            btnExpandCollapse.button?.image = Assets.collapseImage
+            autoCollapseIfNeeded()
+        }
+        guard menuBarEngine.state == .expanded else { return }
+        systemOverflow.openWhenShown { [weak self] in
+            self?.menuBarEngine.state == .expanded
+        }
+        #endif
+    }
+
     private func collapseMenuBar(userInitiated: Bool = false, automatic: Bool = false) {
         guard !isCollapsed else { return }
         guard menuBarEngine.isArrangementValid && menuBarEngine.state != .calibrating else {
@@ -601,6 +763,8 @@ class StatusBarController: MenuBarItemProvider {
         #endif
         menuBarEngine.expand()
         autoCollapseAttempts = 0
+        pointerVisitedBarSinceExpand = isMouseInMenuBar
+        cancelPointerLeft()
         if let button = btnExpandCollapse.button {
             button.image = Assets.collapseImage
         }
@@ -646,7 +810,7 @@ class StatusBarController: MenuBarItemProvider {
     }
 
     private func autoCollapseIfNeeded() {
-        guard syncAutoHideState(), !isCollapsed,
+        guard syncAutoHideState(), !isCollapsed, !menuBarEngine.isHidingBlockedByOS,
               autoCollapseAttempts < Self.autoCollapseAttemptLimit else {
             timer?.invalidate()
             timer = nil

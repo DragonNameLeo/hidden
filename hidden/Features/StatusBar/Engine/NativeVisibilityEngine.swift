@@ -110,6 +110,9 @@ final class NativeVisibilityEngine: MenuBarEngine {
         }
     }
     private(set) var layout: MenuBarLayout?
+    // Latched when macOS refuses the restriction for good (VisibilityRestrictionRefusal).
+    // Nothing the user does lifts it, so it holds until the app restarts.
+    private(set) var isHidingBlockedByOS = false
     // Told about every read taken from an unrestricted bar, with the raw
     // inventory it came from, and the sections that read listed (apps that only
     // started are not in it). The app catalog listens here.
@@ -199,6 +202,18 @@ final class NativeVisibilityEngine: MenuBarEngine {
     private var launchTickPending = false
     // The section a launched app with no pinned section gets once a read lists it.
     private let newAppSection: () -> MenuBarSection
+
+    // An overflowing read lists only the icons that fit the whole bar: macOS
+    // keeps the rest out of Accessibility until a collapse makes room. An app
+    // Hidden Bar never placed whose icon sat in that overflow was then left out
+    // of the table and the catalog for good: it did not start since, so no
+    // launch read follows, and every later collapse overflows the same way. So
+    // once the collapse holds its restriction the bar is read again, at these
+    // waits after the overflowing read (one read, the later waits only while
+    // the restriction is not in place yet), and each app no read placed yet
+    // that now shows an item goes through `launchRead`.
+    static let overflowReadWaits: [TimeInterval] = [1, 2, 7]
+    private var overflowReadToken = 0
 
     // Pinned sections (beta): with it on, the table decides each app's section
     // and a read only edits it (PinnedSectionResolver). Off, sections come from
@@ -304,6 +319,10 @@ final class NativeVisibilityEngine: MenuBarEngine {
             self?.collapseFinished(result)
             report(result)
         }
+        // A permanent refusal answers at once: no layout read, no second request.
+        if isHidingBlockedByOS {
+            return completion(.refused(.macOSBlocksHiding))
+        }
         switch state {
         case .collapsed:
             return completion(.collapsed)
@@ -379,6 +398,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
             self.activate(wanted) { [weak self] succeeded in
                 guard let self = self else { return }
                 guard succeeded else {
+                    if self.isHidingBlockedByOS { return completion(.refused(.macOSBlocksHiding)) }
                     self.state = .expanded
                     return completion(.unavailable)
                 }
@@ -406,6 +426,8 @@ final class NativeVisibilityEngine: MenuBarEngine {
     }
 
     func expand() {
+        // Nothing is hidden and nothing can be: stay unavailable, ask macOS nothing.
+        if isHidingBlockedByOS { return revealAll() }
         state = .expanded
         applyExpandedPresentation()
     }
@@ -469,6 +491,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
     // section shows except the sensitive apps. A missing layout never falls back
     // to revealing then; the strict list needs none.
     private func applyExpandedPresentation() {
+        if isHidingBlockedByOS { return revealAll() }
         let presenting = holdsPresentationList
         guard hidesAlwaysHiddenSection || presenting, visibility.isAvailable, runsFromApplicationsFolder() else {
             return revealAll()
@@ -619,7 +642,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
                 if let complete = self.lastCompleteLayout {
                     layout = layout.fillingIn(from: complete)
                 }
-                NSLog("NativeVisibility: the active menu bar overflows; apps it does not list keep their last known section")
+                NSLog("NativeVisibility: the active menu bar overflows or is full up to the notch; apps it does not list keep their last known section")
             } else if !menuBarHidden {
                 self.lastCompleteLayout = layout
             }
@@ -690,6 +713,52 @@ final class NativeVisibilityEngine: MenuBarEngine {
             }
             self.layout = layout
             body(layout)
+            if layout.isIncomplete {
+                self.scheduleOverflowReads()
+            }
+        }
+    }
+
+    // Reads the bar again once a restriction makes room for the icons an
+    // overflowing read could not see (`overflowReadWaits`). Superseded by the
+    // next overflowing read. A read that finds the restriction gone, or a swap
+    // in flight, waits for the next one: with nothing held the next collapse
+    // reads every app anyway. Once macOS refuses the restriction for good no
+    // restriction will make room, so none is scheduled and pending ones stop.
+    private func scheduleOverflowReads() {
+        guard inventory.isAuthorized, !holdsPresentationList, !isHidingBlockedByOS else { return }
+        overflowReadToken += 1
+        attemptOverflowRead(token: overflowReadToken, attempt: 0)
+    }
+
+    private func attemptOverflowRead(token: Int, attempt: Int) {
+        guard attempt < Self.overflowReadWaits.count else { return }
+        scheduleLaunchRead(Self.overflowReadWaits[attempt]) { [weak self] in
+            guard let self = self, token == self.overflowReadToken, !self.isHidingBlockedByOS else { return }
+            guard self.assertion != nil, self.state != .calibrating, self.inFlightHold == nil,
+                  self.generation == self.assertionGeneration, !self.holdsPresentationList,
+                  self.inventory.isAuthorized,
+                  let arrow = self.items?.toggleItem, let boundary = self.itemFrame(arrow),
+                  Self.isPlaced(arrow: boundary, displays: self.displays()) else {
+                return self.attemptOverflowRead(token: token, attempt: attempt + 1)
+            }
+            self.inventory.snapshot { [weak self] inventory in
+                guard let self = self, token == self.overflowReadToken, self.assertion != nil,
+                      !self.inventory.menuBarWasHiddenAtLastSnapshot else { return }
+                var found: [String: [MenuBarInventoryItem]] = [:]
+                for item in inventory where !item.isUnreadable {
+                    guard let bundle = item.bundleIdentifier, bundle != self.ownBundleIdentifier,
+                          !MenuBarLayoutResolver.systemItemOwners.contains(bundle),
+                          !self.isRemembered(bundle), self.launchReads[bundle] == nil else { continue }
+                    found[bundle, default: []].append(item)
+                }
+                if !found.isEmpty {
+                    NSLog("NativeVisibility: apps an overflowing read missed showed their status items once the restriction made room: \(found.keys.sorted())")
+                }
+                for bundle in found.keys.sorted() {
+                    self.launchRead(bundle, items: found[bundle]!, boundary: boundary)
+                }
+            }
         }
     }
 
@@ -701,6 +770,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
     // old list may show an app the presentation must hide, so that fails open.
     private func activate(_ hold: NativeHold, keepingHeldOnFailure: Bool = false,
                           completion: @escaping (Bool) -> Void) {
+        guard !isHidingBlockedByOS else { return completion(false) }
         generation += 1
         let generation = self.generation
         inFlightHold = hold
@@ -730,6 +800,11 @@ final class NativeVisibilityEngine: MenuBarEngine {
                 completion(true)
                 self.scheduleHeldClockClick()
             case .failure(let error):
+                if VisibilityRestrictionRefusal.matches(error) {
+                    NSLog("NativeVisibility: activation refused for good: \(error.localizedDescription)")
+                    self.latchBlockedByOS()
+                    return completion(false)
+                }
                 AppLog.publicLine("NativeVisibility: macOS refused the new hide list")
                 NSLog("NativeVisibility: activation failed: \(error.localizedDescription)")
                 if keepingHeldOnFailure, self.assertion != nil, !self.presentation.isOn {
@@ -746,6 +821,25 @@ final class NativeVisibilityEngine: MenuBarEngine {
             }
         }
     }
+
+    // macOS refused the restriction for good: this version of macOS does not let
+    // Hidden Bar hide icons. Fails open, then stays unavailable so no later
+    // collapse, expand or auto-collapse asks again. Settings hears it live.
+    private func latchBlockedByOS() {
+        guard !isHidingBlockedByOS else { return }
+        isHidingBlockedByOS = true
+        AppLog.publicLine("NativeVisibility: this version of macOS blocked the menu-bar visibility restriction, so Hidden Bar cannot hide icons")
+        releaseAssertion()
+        presentationHideFailed()
+        // A bar that was collapsed when the refusal came is shown to the controller as expanded.
+        barOpenedAfterFailedHold()
+        state = .unavailable
+        Self.hidingBlockedByOS = true
+        NotificationCenter.default.post(name: .visibilityBlockedByOSChanged, object: nil)
+    }
+
+    // True once any engine in this process latched a refusal; Settings reads it.
+    static private(set) var hidingBlockedByOS = false
 
     // The always-hidden separator is taken out of the bar while its section is
     // hidden; a zero-width item would still be there and clickable.
@@ -1400,7 +1494,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
         if state == .collapsed {
             if let notify = expandBarForCapture ?? expandBar { notify() } else { expand() }
         }
-        state = .expanded
+        state = isHidingBlockedByOS ? .unavailable : .expanded
         setSeparatorsVisible(true)
     }
 
@@ -1609,6 +1703,7 @@ final class NativeVisibilityEngine: MenuBarEngine {
         startCollapseTimeout(completion)
         activate(wanted) { [weak self] succeeded in
             guard let self = self else { return }
+            if !succeeded, self.isHidingBlockedByOS { return completion(.refused(.macOSBlocksHiding)) }
             self.state = succeeded ? .collapsed : .expanded
             if succeeded { self.setSeparatorsVisible(false) }
             completion(succeeded ? .collapsed : .unavailable)
@@ -1744,6 +1839,8 @@ final class AgentLaunchNotifications: NotificationCenter, @unchecked Sendable {
 extension Notification.Name {
     // Posted on the main queue when NativeVisibilityEngine.knownUnkeepableSystemItems changes.
     static let unkeepableSystemItemsChanged = Notification.Name("unkeepableSystemItemsChanged")
+    // Posted on the main queue once macOS refuses the restriction for good.
+    static let visibilityBlockedByOSChanged = Notification.Name("visibilityBlockedByOSChanged")
 }
 
 #if DEBUG
@@ -1754,6 +1851,8 @@ extension NativeVisibilityEngine {
     static var debugBoundaryX: CGFloat?
     static var debugAlwaysHiddenX: CGFloat?
     static var debugChecksInstallLocation = false
+    // Tests clear the process-wide latch Settings reads.
+    static func debugResetHidingBlockedByOS() { hidingBlockedByOS = false }
 
     var debugState: [String: Any] {
         var sections: [String: String] = [:]

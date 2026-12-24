@@ -87,8 +87,14 @@
 "Keyboard shortcut" = "Tipkovnički prečac";
 "Type a Shortcut…" = "Upiši prečac …";
 "Clear" = "Očisti";
+"Also open « on a double click" = "Dvoklikom otvori i «";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Dvaput klikni strelicu ili dvaput pritisni tipkovnički prečac: traka se proširi i otvori se i gumb « sustava macOS s ikonama koje ne stanu u traku izbornika.";
 "Also show hidden icons when you" = "Skrivene ikone prikaži i kad";
 "Rest the pointer on the menu bar" = "Pokazivač miruje na traci izbornika";
+"Wait before showing" = "Čekanje prije prikaza";
+"Instantly" = "Odmah";
+"Hide when the pointer leaves the menu bar" = "Sakrij kad pokazivač napusti traku izbornika";
+"Waits while a menu from an icon is open." = "Čeka dok je otvoren izbornik neke ikone.";
 "Scroll down on the menu bar" = "Pomakneš se prema dolje na traci izbornika";
 "Scroll up to hide them again." = "Pomakni se prema gore da ih ponovno sakriješ.";
 "Click empty space in the menu bar" = "Klikneš prazan prostor na traci izbornika";
@@ -327,3 +333,5 @@
 "Restore" = "Vrati";
 "Settings restored: %d" = "Vraćene postavke: %d";
 "New icons hidden: %d" = "Skrivene nove ikone: %d";
+"macOS blocks hiding on this version" = "Ova verzija macOS-a blokira skrivanje";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Ova verzija macOS-a ne dopušta Hidden Baru da sakrije ikone u traci izbornika, pa sve ikone ostaju vidljive. Tvoje postavke su sačuvane.";

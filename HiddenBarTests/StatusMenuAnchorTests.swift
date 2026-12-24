@@ -132,4 +132,15 @@ final class StatusMenuAnchorTests: XCTestCase {
         XCTAssertEqual(plainAutoHide.menuBarHeightFloor(windowHeight: 30, defaultThickness: 22), 30)
         XCTAssertEqual(notchAutoHide.menuBarHeightFloor(defaultThickness: thickness), 37)
     }
+
+    func testStatusPopoverPreferredEdgeRespectsFlippedCoordinateSpace() {
+        XCTAssertEqual(StatusPopoverAnchor.preferredEdge(isFlipped: true), .maxY)
+        XCTAssertEqual(StatusPopoverAnchor.preferredEdge(isFlipped: false), .minY)
+    }
+
+    func testStatusPopoverPreferredEdgeForStatusBarButtonIsMaxY() {
+        let button = NSStatusBarButton(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
+        XCTAssertTrue(button.isFlipped)
+        XCTAssertEqual(StatusPopoverAnchor.preferredEdge(isFlipped: button.isFlipped), .maxY)
+    }
 }

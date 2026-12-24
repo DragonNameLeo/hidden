@@ -86,8 +86,14 @@
 "Keyboard shortcut" = "キーボードショートカット";
 "Type a Shortcut…" = "ショートカットを入力…";
 "Clear" = "消去";
+"Also open « on a double click" = "ダブルクリックで « も開く";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "矢印をダブルクリックするか、キーボードショートカットを 2 回押すと、バーが展開され、メニューバーに収まらないアイコンが入った macOS の « ボタンも開きます。";
 "Also show hidden icons when you" = "次の操作でも非表示のアイコンを表示";
 "Rest the pointer on the menu bar" = "ポインタをメニューバーに置く";
+"Wait before showing" = "表示までの待ち時間";
+"Instantly" = "すぐに";
+"Hide when the pointer leaves the menu bar" = "ポインタがメニューバーから離れたら隠す";
+"Waits while a menu from an icon is open." = "アイコンのメニューが開いている間は待機します。";
 "Scroll down on the menu bar" = "メニューバー上で下にスクロール";
 "Scroll up to hide them again." = "上にスクロールすると、再び非表示になります。";
 "Click empty space in the menu bar" = "メニューバーの空いている場所をクリック";
@@ -326,3 +332,5 @@
 "Restore" = "復元";
 "Settings restored: %d" = "復元した設定: %d";
 "New icons hidden: %d" = "非表示にした新しいアイコン：%d 個";
+"macOS blocks hiding on this version" = "このバージョンのmacOSでは非表示にできません";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "このバージョンのmacOSでは、Hidden Barがメニューバーのアイコンを非表示にできないため、すべてのアイコンが表示されたままになります。設定は保持されます。";

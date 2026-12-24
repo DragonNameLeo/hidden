@@ -124,3 +124,89 @@ final class RevealSettingsTests: XCTestCase {
         }
     }
 }
+
+/// Contract: `hoverToExpandDelay` reads 0 to 5 seconds and falls back to
+/// `HoverDelayChoice.defaultDelay`; `collapseWhenPointerLeaves` is off unless
+/// set, with a 0 to 5 second grace that reads 0 otherwise.
+/// Serves: Preferences (`defaults write com.dwarvesv.minimalbar hoverToExpandDelay -float <s>`,
+/// `collapseWhenPointerLeaves -bool`, `collapseWhenPointerLeavesDelay -float <s>`).
+/// Mock boundary: none. Real `AppDefaults.store`; the keys are saved in setUp
+/// and put back in tearDown.
+final class HoverPointerPreferenceTests: XCTestCase {
+
+    private static let keys = [UserDefaults.Key.hoverToExpandDelay, UserDefaults.Key.collapseWhenPointerLeaves,
+                               UserDefaults.Key.collapseWhenPointerLeavesDelay]
+    private var saved: [String: Any] = [:]
+
+    override func setUp() {
+        super.setUp()
+        for key in Self.keys {
+            saved[key] = AppDefaults.store.object(forKey: key)
+            AppDefaults.store.removeObject(forKey: key)
+        }
+    }
+
+    override func tearDown() {
+        for key in Self.keys {
+            if let value = saved[key] { AppDefaults.store.set(value, forKey: key) } else { AppDefaults.store.removeObject(forKey: key) }
+        }
+        super.tearDown()
+    }
+
+    // Given no stored wait
+    // Then the bar opens after the default, shorter than the old 0.5 s dwell
+    func test_hoverDelay_unsetReadsTheDefault() {
+        XCTAssertEqual(Preferences.hoverToExpandDelay, HoverDelayChoice.defaultDelay)
+        XCTAssertEqual(Preferences.defaultHoverToExpandDelay, HoverDelayChoice.defaultDelay)
+        XCTAssertLessThan(Preferences.hoverToExpandDelay, 0.5)
+    }
+
+    // Given 0, then an in-range value
+    // Then each is used as stored, so 0 opens the bar at once
+    func test_hoverDelay_zeroAndInRangeAreKept() {
+        AppDefaults.store.set(0.0, forKey: UserDefaults.Key.hoverToExpandDelay)
+        XCTAssertEqual(Preferences.hoverToExpandDelay, 0)
+        AppDefaults.store.set(1.5, forKey: UserDefaults.Key.hoverToExpandDelay)
+        XCTAssertEqual(Preferences.hoverToExpandDelay, 1.5)
+    }
+
+    // Given a negative value, one over 5 s, or a string
+    // Then each reads as the default
+    func test_hoverDelay_outOfRangeOrWrongTypeReadsTheDefault() {
+        for bad: Any in [-1.0, 60.0, "fast"] {
+            AppDefaults.store.set(bad, forKey: UserDefaults.Key.hoverToExpandDelay)
+            XCTAssertEqual(Preferences.hoverToExpandDelay, HoverDelayChoice.defaultDelay, "\(bad)")
+        }
+    }
+
+    // Given the setter
+    // Then it stores the value under its key and posts prefsChanged, which re-syncs the hover monitors
+    func test_hoverDelay_setterStoresAndPostsPrefsChanged() {
+        let posted = expectation(forNotification: .prefsChanged, object: nil)
+        Preferences.hoverToExpandDelay = 0.2
+        wait(for: [posted], timeout: 1)
+        XCTAssertEqual(AppDefaults.store.double(forKey: UserDefaults.Key.hoverToExpandDelay), 0.2)
+    }
+
+    // Given nothing stored
+    // Then hiding on leave is off and has no grace
+    func test_collapseWhenPointerLeaves_offAndImmediateByDefault() {
+        XCTAssertFalse(Preferences.collapseWhenPointerLeaves)
+        XCTAssertEqual(Preferences.collapseWhenPointerLeavesDelay, 0)
+    }
+
+    // Given the setter, then a grace in and out of range
+    // Then the switch round-trips with prefsChanged, and only a 0 to 5 s grace is used
+    func test_collapseWhenPointerLeaves_roundTripsAndClampsTheGrace() {
+        for value in [true, false] {
+            let posted = expectation(forNotification: .prefsChanged, object: nil)
+            Preferences.collapseWhenPointerLeaves = value
+            wait(for: [posted], timeout: 1)
+            XCTAssertEqual(AppDefaults.store.bool(forKey: UserDefaults.Key.collapseWhenPointerLeaves), value)
+        }
+        AppDefaults.store.set(0.4, forKey: UserDefaults.Key.collapseWhenPointerLeavesDelay)
+        XCTAssertEqual(Preferences.collapseWhenPointerLeavesDelay, 0.4)
+        AppDefaults.store.set(9.0, forKey: UserDefaults.Key.collapseWhenPointerLeavesDelay)
+        XCTAssertEqual(Preferences.collapseWhenPointerLeavesDelay, 0)
+    }
+}

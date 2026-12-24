@@ -89,8 +89,14 @@ Passi per mostrare le icone sempre nascoste:
 "Keyboard shortcut" = "Scorciatoia da tastiera";
 "Type a Shortcut…" = "Digita una scorciatoia…";
 "Clear" = "Cancella";
+"Also open « on a double click" = "Apri anche « con un doppio clic";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Fai doppio clic sulla freccia o premi due volte la scorciatoia da tastiera: la barra si espande e si apre anche il pulsante « di macOS, per le icone che non entrano nella barra dei menu.";
 "Also show hidden icons when you" = "Mostra le icone nascoste anche quando";
 "Rest the pointer on the menu bar" = "Fermi il puntatore sulla barra dei menu";
+"Wait before showing" = "Attesa prima di mostrare";
+"Instantly" = "Subito";
+"Hide when the pointer leaves the menu bar" = "Nascondi quando il puntatore lascia la barra dei menu";
+"Waits while a menu from an icon is open." = "Attende finché è aperto il menu di un’icona.";
 "Scroll down on the menu bar" = "Scorri verso il basso sulla barra dei menu";
 "Scroll up to hide them again." = "Scorri verso l’alto per nasconderle di nuovo.";
 "Click empty space in the menu bar" = "Clicchi su uno spazio vuoto della barra dei menu";
@@ -329,3 +335,5 @@ Passi per mostrare le icone sempre nascoste:
 "Restore" = "Ripristina";
 "Settings restored: %d" = "Impostazioni ripristinate: %d";
 "New icons hidden: %d" = "Nuove icone nascoste: %d";
+"macOS blocks hiding on this version" = "Questa versione di macOS blocca la funzione Nascondi";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Questa versione di macOS impedisce a Hidden Bar di nascondere le icone della barra dei menu, quindi tutte le icone restano visibili. Le tue impostazioni vengono mantenute.";

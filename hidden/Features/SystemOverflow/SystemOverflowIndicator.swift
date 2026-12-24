@@ -26,6 +26,9 @@ protocol SystemOverflowNode {
     /// Accessibility frame: top-left origin, global.
     var frame: CGRect? { get }
     var children: [SystemOverflowNode] { get }
+    /// AXPress. True when MenuBarAgent accepted it, which does not prove that «
+    /// opened on screen.
+    func press() -> Bool
 }
 
 /// One « button, with its frame already in Cocoa (bottom-left origin) coordinates.
@@ -71,6 +74,12 @@ enum SystemOverflowMatcher {
         }
     }
 
+    // The closed « under `root` to open. Nil when there is none, which includes a
+    // « that is open already: pressing that one would close it.
+    static func closedButtonToOpen(in root: SystemOverflowNode) -> SystemOverflowNode? {
+        findUnique(in: root).first { $0.state == .closed }?.node
+    }
+
     // Accessibility frames are top-left based and global; AppKit's are bottom-left,
     // flipped about the top edge of the screen that holds the menu bar origin.
     static func cocoaFrame(fromAccessibilityFrame frame: CGRect, primaryScreenMaxY: CGFloat) -> CGRect {
@@ -104,13 +113,27 @@ final class SystemOverflowIndicator {
     static let messagingTimeout: Float = 0.5
 
     private let root: () -> SystemOverflowNode?
+    private let openRoot: () -> SystemOverflowNode?
     private let primaryScreenMaxY: () -> CGFloat?
     private let queue = DispatchQueue(label: "SystemOverflowIndicator")
 
+    // After an expand, a closed « was readable within 281 ms in each of 20 runs on
+    // 27.2 (timed from the AXPress on the arrow). The 2 s limit is about seven
+    // times that maximum.
+    static let openPollInterval: TimeInterval = 0.05
+    static let defaultOpenWaitLimit: TimeInterval = 2
+    private let openWaitLimit: TimeInterval
+
+    /// `root` is read for every « on every display; `openRoot` is where
+    /// `openWhenShown` looks for the one to press.
     init(root: @escaping () -> SystemOverflowNode? = SystemOverflowIndicator.menuBarAgentRoot,
-         primaryScreenMaxY: @escaping () -> CGFloat? = { NSScreen.screens.first?.frame.maxY }) {
+         openRoot: @escaping () -> SystemOverflowNode? = SystemOverflowIndicator.activeMenuBarRoot,
+         primaryScreenMaxY: @escaping () -> CGFloat? = { NSScreen.screens.first?.frame.maxY },
+         openWaitLimit: TimeInterval = SystemOverflowIndicator.defaultOpenWaitLimit) {
         self.root = root
+        self.openRoot = openRoot
         self.primaryScreenMaxY = primaryScreenMaxY
+        self.openWaitLimit = openWaitLimit
     }
 
     private func read(primaryScreenMaxY maxY: CGFloat?) -> [SystemOverflowButton] {
@@ -143,11 +166,65 @@ final class SystemOverflowIndicator {
         }
     }
 
+    // Bumped per request on the main queue, so only the latest one presses.
+    private var openGeneration = 0
+
+    /// Opens the closed « of the active menu bar (`openRoot`) once it appears, if
+    /// `shouldPress` still holds then. Call on the main queue; a later call
+    /// supersedes this one. Nothing is pressed when that « is open already, and
+    /// with none within `openWaitLimit` it gives up with one log line.
+    /// AXPress opens « on 27.2 without moving the pointer or closing a menu that is
+    /// open; 27.0 refused the action. It presses once two reads in a row agree on
+    /// the frame, so a « still being placed is not pressed; on 27.2 it was in place
+    /// on the first read, so this costs one poll.
+    func openWhenShown(if shouldPress: @escaping () -> Bool) {
+        openGeneration += 1
+        let generation = openGeneration
+        queue.async { [weak self] in
+            guard let self else { return }
+            let deadline = Date().addingTimeInterval(self.openWaitLimit)
+            var lastFrame: CGRect?
+            while Date() < deadline {
+                let button = self.openRoot().flatMap { SystemOverflowMatcher.closedButtonToOpen(in: $0) }
+                if let button, let frame = button.frame, frame == lastFrame {
+                    DispatchQueue.main.async {
+                        guard generation == self.openGeneration, shouldPress() else { return }
+                        if !button.press() {
+                            NSLog("SystemOverflow: macOS did not open the « button with AXPress")
+                        }
+                    }
+                    return
+                }
+                lastFrame = button?.frame
+                Thread.sleep(forTimeInterval: Self.openPollInterval)
+            }
+            NSLog("SystemOverflow: no closed « in the active menu bar; it fits, or « is open already")
+        }
+    }
+
     static func menuBarAgentRoot() -> SystemOverflowNode? {
         guard let agent = NSRunningApplication.runningApplications(withBundleIdentifier: agentBundleIdentifier).first else { return nil }
         let element = AXUIElementCreateApplication(agent.processIdentifier)
         AXUIElementSetMessagingTimeout(element, messagingTimeout)
         return AccessibilityNode(element: element)
+    }
+
+    /// The status item area of the active menu bar, on the Space shown there. Nil
+    /// when MenuBarAgent is not running or the attribute cannot be read.
+    /// MenuBarAgent keeps one « per display and Space, all of one display's at the
+    /// same frame, so a search from the app element cannot tell which is on
+    /// screen; under this element there is only that one (observed on 27.2).
+    static func activeMenuBarRoot() -> SystemOverflowNode? {
+        guard let agent = NSRunningApplication.runningApplications(
+            withBundleIdentifier: agentBundleIdentifier).first else { return nil }
+        let app = AXUIElementCreateApplication(agent.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        let bar = value as! AXUIElement
+        AXUIElementSetMessagingTimeout(bar, messagingTimeout)
+        return AccessibilityNode(element: bar)
     }
 }
 
@@ -170,6 +247,10 @@ private struct AccessibilityNode: SystemOverflowNode {
             AXUIElementSetMessagingTimeout(child, SystemOverflowIndicator.messagingTimeout)
             return AccessibilityNode(element: child)
         }
+    }
+
+    func press() -> Bool {
+        AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
     }
 }
 

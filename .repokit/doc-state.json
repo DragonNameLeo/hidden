@@ -1,0 +1,14 @@
+{
+  "schema": "repokit/doc-state-v1",
+  "schema_version": 1,
+  "last_synced_sha": "59a8dff17f044c60b61e6e1a2ceb02e2c8188006",
+  "living_docs": {
+    "docs/ARCHITECTURE.md": {
+      "sha256": "sha256:12fdb395a3f2375b1fccfd76da29d1834e2bf6513186e8f5324e60a8fa773647"
+    },
+    "docs/SYSTEM-DESIGN.md": {
+      "sha256": "sha256:1f808d118cad325c61a423f18017db3214dcfbc64c30019e52bbe509a4b91073"
+    }
+  },
+  "roadmap_sha256": null
+}

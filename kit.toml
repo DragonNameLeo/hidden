@@ -3,10 +3,16 @@
 [repo]
 profile = "public-app"
 
-# Paths where a change is hard to undo. Keep them in step with the door table in AGENTS.md.
-# Harness paths (scripts/, .github/, .githooks/, .claude/, .repokit/, .cursor/rules/,
-# .gitattributes, kit.toml) are already guarded by MRG-06.
-door_paths = [
+# Keep repokit's own agent folders (.agents/, .claude/, .codex/, .cursor/, .gemini/) out of git.
+agent_files = "local"
+
+# Changelog fragments live here; only release PRs edit CHANGELOG.md.
+changelog_dir = ".changes/"
+
+# Protected paths where changes are hard to undo. Keep these in step with the protected-paths
+# table in AGENTS.md. Harness paths (scripts/, .github/, .githooks/, .claude/, .agents/,
+# .codex/, .gemini/, .repokit/, .cursor/rules/, .gitattributes, kit.toml) are guarded automatically.
+protected_paths = [
   "Hidden Bar.xcodeproj/",
   "hidden/Hidden.entitlements",
   "hidden/Hidden-Direct.entitlements",
@@ -15,14 +21,20 @@ door_paths = [
   "docs/appstore/",
 ]
 
-# Maintainers who may approve and merge PRs. Sole maintainer: own merge is the second yes
-# for a door (MRG-04); harness changes still need --allow-harness-change=<head sha> (MRG-06).
+# Maintainers allowed to approve and merge pull requests. With a sole maintainer, their merge
+# counts as the approval for protected paths; harness changes still require naming the head sha
+# via --allow-harness-change=<head sha>.
 maintainers = ["tieubao"]
 
-# Product code paths: a PR changing these adds a tagged line under ## [Unreleased] in
-# CHANGELOG.md (REL-01), or a no-changelog: reason for internal refactors.
-product_paths = ["hidden/", "Hidden Bar.xcodeproj/"]
+# Product code paths that should carry a changelog fragment under .changes/ when user-facing
+# behavior changes; only release pull requests edit CHANGELOG.md directly.
+changelog_paths = ["hidden/", "Hidden Bar.xcodeproj/"]
 
-# CI habit checks: CI-07 (affected_only) enforces paths/paths-ignore on pull_request workflows.
+# Warn when a pull request workflow runs without path filters or a change-classification job.
 [repo.ci]
 affected_only = "warn"
+
+# Living docs the doc engine keeps in step with the code.
+[docs.engine]
+living_docs = ["docs/SYSTEM-DESIGN.md", "docs/ARCHITECTURE.md"]
+surface_severity = "warn"

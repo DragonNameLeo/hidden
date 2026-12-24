@@ -89,8 +89,14 @@
 "Keyboard shortcut" = "键盘快捷键";
 "Type a Shortcut…" = "输入快捷键…";
 "Clear" = "清除";
+"Also open « on a double click" = "连按时也打开 «";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "连按箭头或按两次键盘快捷键：栏会展开，macOS 的 « 按钮也会打开，用于菜单栏中放不下的图标。";
 "Also show hidden icons when you" = "在以下操作时也显示隐藏的图标";
 "Rest the pointer on the menu bar" = "将指针停在菜单栏上";
+"Wait before showing" = "显示前等待";
+"Instantly" = "立即";
+"Hide when the pointer leaves the menu bar" = "指针离开菜单栏时隐藏";
+"Waits while a menu from an icon is open." = "在图标的菜单打开期间会等待。";
 "Scroll down on the menu bar" = "在菜单栏上向下滚动";
 "Scroll up to hide them again." = "向上滚动可再次隐藏。";
 "Click empty space in the menu bar" = "点按菜单栏中的空白处";
@@ -329,3 +335,5 @@
 "Restore" = "恢复";
 "Settings restored: %d" = "已恢复的设置数：%d";
 "New icons hidden: %d" = "已隐藏的新图标：%d 个";
+"macOS blocks hiding on this version" = "此版本的 macOS 阻止了隐藏功能";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "此版本的 macOS 不允许 Hidden Bar 隐藏菜单栏图标，因此所有图标都会保持可见。你的设置会保留。";

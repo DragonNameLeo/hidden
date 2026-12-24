@@ -1,0 +1,232 @@
+version = "v0.12.3"
+changelog_dir = ".changes/"
+
+[[file]]
+  path = ".agents/skills/repokit-adopt/SKILL.md"
+  status = "local"
+  digest = "sha256:7eaa5b25545df52e4a0787ff82f11ec6f6e1171faeafc859e897ee908b17acc6"
+
+[[file]]
+  path = ".agents/skills/repokit-check/SKILL.md"
+  status = "local"
+  digest = "sha256:ba13318ea455d7161a4ef128a38aed28f6b4aba1be23a3a9618399fc60b63c86"
+
+[[file]]
+  path = ".agents/skills/ship-pr/SKILL.md"
+  status = "local"
+  digest = "sha256:5b81828af9f991cf25973d08b6c625eafc867156f0bcc0cfb9d6cc1b56700d7b"
+
+[[file]]
+  path = ".agents/skills/ui-change/SKILL.md"
+  status = "local"
+  digest = "sha256:1ce4aed1237431c46bea077b97b782d2cd26807f4b437edca7a35329e057bb1c"
+
+[[file]]
+  path = ".agents/skills/write-proof/SKILL.md"
+  status = "local"
+  digest = "sha256:bf4d63024f703961a50d3010123816e92929bd8765b8333952b6410976f072ce"
+
+[[file]]
+  path = ".changes/README.md"
+  status = "written"
+
+[[file]]
+  path = ".claude/memory/MEMORY.md"
+  status = "kept"
+
+[[file]]
+  path = ".claude/memory/checks-go-stale-after-ci-rule-change.md"
+  status = "local"
+  digest = "sha256:fea1bd89d7e57dd34b78b4e57e6269e871f09fa5433780f262daadf480691db5"
+
+[[file]]
+  path = ".claude/memory/ci-true-in-tests.md"
+  status = "local"
+  digest = "sha256:8d2818d07619c3f827ae5f0d697fa0352b1c85c2c6af8e97771e2046fb9d5ddf"
+
+[[file]]
+  path = ".claude/memory/guards-match-command-text.md"
+  status = "local"
+  digest = "sha256:35250426b3b3c1120ce317addc5666ff2fea31d6f51095f092352d9285be6617"
+
+[[file]]
+  path = ".claude/memory/negative-control-must-compile.md"
+  status = "local"
+  digest = "sha256:1c11e0757149b984c7b704f69fbfce9c57830c81a4658691c2bebc7664d0e09b"
+
+[[file]]
+  path = ".claude/memory/queued-runs-missing-from-gh-run-list.md"
+  status = "local"
+  digest = "sha256:3075023946d2b81cb32c96a59e53436f83085c67d29fa80dd09d0fea9a1317a4"
+
+[[file]]
+  path = ".claude/settings.json"
+  status = "local"
+  digest = "sha256:e7c4906fc767616486c903ba655054f06b87c227c0c4014c017e695a0632d845"
+
+[[file]]
+  path = ".claude/skills/repokit-adopt/SKILL.md"
+  status = "local"
+  digest = "sha256:7eaa5b25545df52e4a0787ff82f11ec6f6e1171faeafc859e897ee908b17acc6"
+
+[[file]]
+  path = ".claude/skills/repokit-check/SKILL.md"
+  status = "local"
+  digest = "sha256:ba13318ea455d7161a4ef128a38aed28f6b4aba1be23a3a9618399fc60b63c86"
+
+[[file]]
+  path = ".claude/skills/ship-pr/SKILL.md"
+  status = "local"
+  digest = "sha256:5b81828af9f991cf25973d08b6c625eafc867156f0bcc0cfb9d6cc1b56700d7b"
+
+[[file]]
+  path = ".claude/skills/ui-change/SKILL.md"
+  status = "local"
+  digest = "sha256:1ce4aed1237431c46bea077b97b782d2cd26807f4b437edca7a35329e057bb1c"
+
+[[file]]
+  path = ".claude/skills/write-proof/SKILL.md"
+  status = "local"
+  digest = "sha256:bf4d63024f703961a50d3010123816e92929bd8765b8333952b6410976f072ce"
+
+[[file]]
+  path = ".codex/hooks.json"
+  status = "local"
+  digest = "sha256:12ea54ca7e4c22d33a1c95133cdc611e56881e31fba410ba4a43271cae4517a8"
+
+[[file]]
+  path = ".cursor/rules/repokit.mdc"
+  status = "local"
+
+[[file]]
+  path = ".gemini/settings.json"
+  status = "local"
+  digest = "sha256:fb3be1a42d9e9da0abaf2d578a10917c9005bbd9ef92edbc82e80b3e37eeba1a"
+
+[[file]]
+  path = ".githooks/pre-commit"
+  status = "written"
+
+[[file]]
+  path = ".githooks/pre-push"
+  status = "written"
+
+[[file]]
+  path = ".github/ISSUE_TEMPLATE/task.yml"
+  status = "written"
+
+[[file]]
+  path = ".github/pull_request_template.md"
+  status = "kept"
+
+[[file]]
+  path = ".github/workflows/repokit-docs.yml"
+  status = "written"
+
+[[file]]
+  path = ".github/workflows/repokit.yml"
+  status = "written"
+
+[[file]]
+  path = "AGENTS.md"
+  status = "kept"
+
+[[file]]
+  path = "CHANGELOG.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/SYSTEM-DESIGN.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/decisions/README.md"
+  status = "written"
+
+[[file]]
+  path = "docs/product/design/guideline.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/team/OWNERS.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/team/TEAM-WORKFLOW.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/team/onboarding.md"
+  status = "written"
+
+[[file]]
+  path = "docs/team/release.md"
+  status = "kept"
+
+[[file]]
+  path = "docs/verification/README.md"
+  status = "written"
+
+[[file]]
+  path = "scripts/agent-guard.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/agent-lessons.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/check-features-sync.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/check-no-private-data.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/check-no-tenant-leak.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/check-owners.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/check.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/doc-gate.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/doctor.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/negative-control.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/negctl.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/pr-merge.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/pr-shape.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/proof-index.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/release-notes.sh"
+  status = "written"
+
+[[file]]
+  path = "scripts/secret-scan.sh"
+  status = "written"

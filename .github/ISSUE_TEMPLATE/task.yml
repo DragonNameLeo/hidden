@@ -25,6 +25,11 @@ body:
       label: Scope
       description: Paths in, paths out, links.
   - type: textarea
+    id: needs_person
+    attributes:
+      label: Needs a person
+      description: Optional. Decisions, accounts, or manual steps required from a human.
+  - type: textarea
     id: notes
     attributes:
       label: Notes

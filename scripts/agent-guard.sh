@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# agent-guard.sh - Claude Code PreToolUse hook for the Bash tool. It stops three
-# wrong actions at the moment they happen and says what to do instead.
+# agent-guard.sh - PreToolUse hook for the shell tool of Claude Code, Codex CLI,
+# Gemini CLI and Antigravity. It stops three wrong actions at the moment they
+# happen and says what to do instead.
 #
 #   1. a bare `gh pr merge`            -> merge with: bash scripts/pr-merge.sh <number>
 #   2. `git push` that targets main    -> push a branch and open a PR
@@ -10,14 +11,22 @@
 #   3. `git commit` while on main      -> create a branch first
 # (main means main or master; rule BLD-03 in AGENTS.md)
 #
-# Wired in .claude/settings.json. Claude Code sends the hook JSON on stdin
-# (tool_input.command, cwd) and treats exit 2 as "block", with stderr shown to
-# the agent. Exit 0 allows. Any other failure also allows, so a broken guard
-# never traps a session.
+# Wired per agent: .claude/settings.json, .codex/hooks.json, .gemini/settings.json
+# pass --agent claude|codex|gemini. The agent sends the hook JSON on stdin
+# (command, cwd) and treats exit 2 as "block", with stderr shown to the agent.
+# Antigravity fails open on every non-zero exit, so --agent antigravity refuses
+# with exit 0 and {"decision":"deny","reason":"..."} on stdout. Gemini CLI and
+# Antigravity read stdout as one JSON object ({} to allow). Exit 0 allows.
 #
-# JSON is read with jq when present, else python3, else the command is allowed
-# with a one-line note on stderr. Nothing else is needed: no network, and no git
-# call unless the command contains the word commit or push.
+# Explicit wiring (--agent) fails closed: unreadable input, a payload that lost
+# its command field, or no JSON parser is a refusal. The legacy unflagged wiring
+# of an adopter's .claude/settings.json keeps failing open: any such failure
+# allows, so a broken guard never traps a session.
+#
+# JSON is read with jq when present, else python3 (neither: legacy wiring allows
+# with a note, explicit wiring refuses). Nothing else is needed: no network, and
+# no git call unless the command contains the word commit or push. Payloads over
+# 4 MiB are unreadable input.
 #
 # A branch change earlier in the same command counts for the later parts, per work
 # tree: `git switch main && git commit` is blocked, a file restore such as
@@ -31,62 +40,306 @@
 # from variables or a script that runs git itself. CI (`pr-shape`) is the second
 # line; a check on the PR catches what a text match misses.
 
-# Dual mode: a repokit binary on PATH does this job in Go (stdlib JSON, no jq or
+# Dual mode: a trusted repokit binary does this job in Go (stdlib JSON, no jq or
 # python3). REPOKIT_FORCE_BASH=1 keeps the Bash fallback below for tests and
-# hosts without repokit. The --help probe keeps an older repokit (one without
-# this verb) on the Bash path instead of delegating into an unknown command.
-if [ "${REPOKIT_FORCE_BASH:-0}" != "1" ] && repokit agent-guard --help </dev/null >/dev/null 2>&1; then
-    exec repokit agent-guard "$@"
+# hosts without repokit. The binary must live outside the physical repo root and
+# print exactly the contract number of this script; any other repokit (older,
+# newer, or inside the repo) is never run, and this body handles every adapter
+# this bundle wires.
+if [ "${REPOKIT_FORCE_BASH:-0}" != "1" ] && rk="$(command -v repokit 2>/dev/null)" &&
+    case "$rk" in /*) true ;; *) false ;; esac &&
+    rk_dir="$(cd "$(dirname "$rk")" 2>/dev/null && pwd -P)" &&
+    top="$(cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null && pwd -P)" &&
+    case "$rk_dir/" in "$top"/*) false ;; *) true ;; esac &&
+    "$rk" agent-guard --help </dev/null 2>/dev/null | grep -qx 'agent-guard contract: 1'; then
+    exec "$rk" agent-guard "$@"
 fi
 
 set -o pipefail
 
-input="$(cat)"
+# ---- output shapes ----
 
-cmd="" cwd=""
+agent="" # the --agent flag; empty is the legacy wiring
+eff="claude" # the adapter whose output shape is used
+want_json=0
+agent_set=0 # --agent was given, even with an empty value
+raw_antigravity=0
+
+json_str() { # json_str <text>: the text as one JSON string literal
+    local t="$1"
+    t="$(printf '%s' "$t" | tr -d '\000-\011\013-\037')"
+    t="${t//\\/\\\\}"
+    t="${t//\"/\\\"}"
+    t="${t//$'\n'/\\n}"
+    printf '"%s"' "$t"
+}
+
+json_deny() { # json_deny <reason>: the refusal Antigravity enforces (exit 0)
+    printf '{"decision":"deny","reason":%s}\n' "$(json_str "$1")"
+    exit 0
+}
+
+allow_out() { # the allow shape of the adapter: Gemini CLI and Antigravity need one JSON object
+    case "$eff" in gemini | antigravity) printf '{}\n' ;; esac
+}
+
+block() { # block <rule> <fix>: refuse a command
+    if [ "$eff" = antigravity ]; then json_deny "$1 Fix: $2"; fi
+    printf 'agent-guard: %s\nFix: %s\n' "$1" "$2" >&2
+    exit 2
+}
+
+deny_fault() { # deny_fault <reason> [<fix>]: refuse on explicit wiring
+    if [ "$eff" = antigravity ]; then
+        if [ -n "${2:-}" ]; then json_deny "$1 Fix: $2"; fi
+        json_deny "$1"
+    fi
+    printf '%s\n' "$1" >&2
+    [ -z "${2:-}" ] || printf 'Fix: %s\n' "$2" >&2
+    exit 2
+}
+
+note_allow() { # note_allow <stderr note>: legacy wiring could not judge, so allow
+    printf '%s\n' "$1" >&2
+    allow_out
+    exit 0
+}
+
+usage_error() { # usage_error <problem>
+    if [ "$raw_antigravity" -eq 1 ]; then json_deny "agent-guard: $1"; fi
+    echo "agent-guard: $1" >&2
+    exit 2
+}
+
+# ---- FLAGS (read before stdin) ----
+
+prev=""
+for a in "$@"; do
+    if [ "$a" = "--agent=antigravity" ] || { [ "$prev" = "--agent" ] && [ "$a" = "antigravity" ]; }; then
+        raw_antigravity=1
+    fi
+    prev="$a"
+done
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --agent)
+        case "${2-}" in "" | --* | -h) usage_error "--agent needs a value" ;; esac
+        agent="$2"
+        agent_set=1
+        shift
+        ;;
+    --agent=*)
+        agent="${1#--agent=}"
+        agent_set=1
+        ;;
+    --json) want_json=1 ;;
+    -*) usage_error "unknown flag $1" ;;
+    *) usage_error "agent-guard takes no argument, got \"$1\"" ;;
+    esac
+    shift
+done
+# An empty --agent is not the legacy wiring: it is a usage error.
+if [ "$agent_set" -eq 1 ] && [ -z "$agent" ]; then usage_error "--agent needs a value"; fi
+if [ -n "$agent" ]; then
+    case "$agent" in
+    claude | codex | gemini | antigravity) eff="$agent" ;;
+    *) usage_error "unknown --agent \"$agent\" (agents: claude, codex, gemini, antigravity)" ;;
+    esac
+    if [ "$want_json" -eq 1 ]; then
+        case "$agent" in
+        gemini | antigravity) usage_error "--json is not allowed with --agent $agent: its stdout holds one JSON object" ;;
+        esac
+    fi
+fi
+
+# ---- READ_STDIN (4 MiB cap) ----
+
+input="$(head -c 4194305; printf x)"
+input="${input%x}"
+too_big=0
+# Characters never outnumber bytes and a character is at most 4 bytes, so count
+# bytes only when the character count is already past a quarter of the cap.
+if [ "${#input}" -gt 4194304 ]; then
+    too_big=1
+elif [ "${#input}" -gt 1048576 ] && [ "$(printf '%s' "$input" | wc -c | tr -d ' ')" -gt 4194304 ]; then
+    too_big=1
+fi
+
+fault() { # fault <reason>: INPUT_FAULT
+    if [ -n "$agent" ]; then deny_fault "agent-guard: $1"; fi
+    note_allow "agent-guard: $1, allowing"
+}
+
+[ "$too_big" -eq 0 ] || fault "could not read the hook input"
+
+# ---- PARSE_JSON, DETECT_ADAPTER, EXTRACT_COMMAND ----
+# One answer of up to four lines: STATUS, adapter, directory or field, command
+# (the rest of the text). STATUS is FAULT, UNKNOWN, DRIFT, ALLOW or RUN.
+
+# shellcheck disable=SC2016 # the jq program uses $names that the shell must not expand
+jq_program='
+def s: if type == "string" then . else "" end;
+def obj: type == "object";
+def esc: gsub("\\\\"; "\\\\") | gsub("\n"; "\\n") | gsub("\r"; "\\r");
+def out($st; $ag; $x; $c): [$st, $ag, ($x | esc), $c] | join("\n");
+def gdir($dp; $cwd; $proj):
+    if $dp == "" then $cwd
+    elif ($dp | startswith("/")) then $dp
+    else ((if $proj != "" then $proj else $cwd end) as $b | if $b == "" then $dp else $b + "/" + $dp end) end;
+if (length != 1) or (.[0] | obj | not) then "FAULT"
+else .[0] as $d
+| (if $agent != "" then $agent
+   elif ($d.toolCall | obj) then "antigravity"
+   elif ($d.hook_event_name | s) == "BeforeTool" then "gemini"
+   elif ($d.tool_input | obj) then "claude"
+   else "" end) as $ag
+| if $ag == "" then "UNKNOWN"
+  else
+    (if $agent == "" then ""
+     elif $ag == "antigravity" then
+       (if ($d.hookEventName | s) != "PreToolUse" then "hookEventName"
+        elif ($d.toolCall | obj | not) then "toolCall"
+        elif ($d.toolCall.name | type) != "string" then "toolCall.name"
+        else "" end)
+     elif $ag == "gemini" and ($d.hook_event_name | s) != "BeforeTool" then "hook_event_name"
+     elif ($d.tool_input | obj | not) then "tool_input"
+     else "" end) as $mis
+    | if $mis != "" then out("DRIFT"; $ag; $mis; "")
+      elif $ag == "antigravity" then
+        $d.toolCall as $c
+        | (if ($c.args | obj) then $c.args else {} end) as $a
+        | if ($c.name | s) != "run_command" then out("ALLOW"; $ag; ""; "")
+          elif ($a.CommandLine | type) != "string" then out("DRIFT"; $ag; "toolCall.args.CommandLine"; "")
+          elif $a.CommandLine == "" then out("ALLOW"; $ag; ""; "")
+          else out("RUN"; $ag; (if ($a.Cwd | s) != "" then $a.Cwd else ($d.cwd | s) end); $a.CommandLine) end
+      else
+        (if ($d.tool_input | obj) then $d.tool_input else {} end) as $in
+        | (if ($d | has("tool_name")) then
+             (if ($d.tool_name | type) != "string" then "DRIFT"
+              elif $d.tool_name != (if $ag == "gemini" then "run_shell_command" else "Bash" end) then "ALLOW"
+              else "" end)
+           else "" end) as $tn
+        | if $tn == "DRIFT" then out("DRIFT"; $ag; "tool_name"; "")
+          elif $tn == "ALLOW" then out("ALLOW"; $ag; ""; "")
+          elif ($in.command | type) != "string" then out("DRIFT"; $ag; "tool_input.command"; "")
+          elif $in.command == "" then out("ALLOW"; $ag; ""; "")
+          else out("RUN"; $ag; (if $ag == "gemini" then gdir(($in.dir_path | s); ($d.cwd | s); $proj) else ($d.cwd | s) end); $in.command) end
+      end
+  end
+end'
+
+py_program='import json, sys
+agent, proj = sys.argv[1], sys.argv[2]
+def s(v): return v if isinstance(v, str) else ""
+def obj(v): return isinstance(v, dict)
+def esc(v): return v.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")
+def out(st, ag="", x="", c=""): sys.stdout.write("\n".join([st, ag, esc(x), c]))
+def gdir(dp, cwd):
+    if dp == "": return cwd
+    if dp.startswith("/"): return dp
+    b = proj if proj != "" else cwd
+    return dp if b == "" else b + "/" + dp
+try:
+    d = json.loads(sys.stdin.read())
+except Exception:
+    d = None
+if not obj(d):
+    sys.exit(out("FAULT"))
+if agent != "": ag = agent
+elif obj(d.get("toolCall")): ag = "antigravity"
+elif s(d.get("hook_event_name")) == "BeforeTool": ag = "gemini"
+elif obj(d.get("tool_input")): ag = "claude"
+else: ag = ""
+if ag == "": sys.exit(out("UNKNOWN"))
+mis = ""
+if agent != "":
+    if ag == "antigravity":
+        if s(d.get("hookEventName")) != "PreToolUse": mis = "hookEventName"
+        elif not obj(d.get("toolCall")): mis = "toolCall"
+        elif not isinstance(d["toolCall"].get("name"), str): mis = "toolCall.name"
+    elif ag == "gemini" and s(d.get("hook_event_name")) != "BeforeTool": mis = "hook_event_name"
+    elif not obj(d.get("tool_input")): mis = "tool_input"
+if mis != "": sys.exit(out("DRIFT", ag, mis))
+if ag == "antigravity":
+    c = d["toolCall"]
+    a = c.get("args") if obj(c.get("args")) else {}
+    if s(c.get("name")) != "run_command": sys.exit(out("ALLOW", ag))
+    cl = a.get("CommandLine")
+    if not isinstance(cl, str): sys.exit(out("DRIFT", ag, "toolCall.args.CommandLine"))
+    if cl == "": sys.exit(out("ALLOW", ag))
+    cwd = s(a.get("Cwd")) or s(d.get("cwd"))
+    sys.exit(out("RUN", ag, cwd, cl))
+inp = d["tool_input"] if obj(d.get("tool_input")) else {}
+if "tool_name" in d:
+    if not isinstance(d["tool_name"], str): sys.exit(out("DRIFT", ag, "tool_name"))
+    if d["tool_name"] != ("run_shell_command" if ag == "gemini" else "Bash"): sys.exit(out("ALLOW", ag))
+cmd = inp.get("command")
+if not isinstance(cmd, str): sys.exit(out("DRIFT", ag, "tool_input.command"))
+if cmd == "": sys.exit(out("ALLOW", ag))
+cwd = s(d.get("cwd"))
+if ag == "gemini": cwd = gdir(s(inp.get("dir_path")), cwd)
+sys.exit(out("RUN", ag, cwd, cmd))'
+
 parsed=""
 if command -v jq >/dev/null 2>&1; then
-    parsed="$(printf '%s' "$input" | jq -r '(.cwd // ""), (.tool_input.command // "")' 2>/dev/null)" || {
-        echo "agent-guard: could not read the hook input, allowing" >&2
-        exit 0
-    }
+    parsed="$(printf '%s' "$input" | jq -rs --arg agent "$agent" --arg proj "${GEMINI_PROJECT_DIR:-}" "$jq_program" 2>/dev/null)" || parsed="FAULT"
 elif command -v python3 >/dev/null 2>&1; then
-    parsed="$(printf '%s' "$input" | python3 -c 'import json,sys
-d = json.load(sys.stdin)
-print(d.get("cwd") or "")
-print((d.get("tool_input") or {}).get("command") or "")' 2>/dev/null)" || {
-        echo "agent-guard: could not read the hook input, allowing" >&2
-        exit 0
-    }
+    parsed="$(printf '%s' "$input" | python3 -c "$py_program" "$agent" "${GEMINI_PROJECT_DIR:-}" 2>/dev/null)" || parsed="FAULT"
+elif [ -n "$agent" ]; then
+    deny_fault "agent-guard: neither jq nor python3 is installed, so the guard cannot read the hook input" "install jq, or put repokit on PATH"
 else
     echo "agent-guard: neither jq nor python3 is installed, so the guard is off" >&2
     exit 0
 fi
-case "$parsed" in
-*"
-"*)
-    cwd="${parsed%%
+[ -n "$parsed" ] || parsed="FAULT"
+
+status="${parsed%%
 *}"
-    cmd="${parsed#*
+cwd="" cmd="" field=""
+if [ "$status" != "$parsed" ]; then
+    rest="${parsed#*
 }"
+    [ -z "$agent" ] && eff="${rest%%
+*}"
+    rest="${rest#*
+}"
+    field="${rest%%
+*}"
+    cmd="${rest#*
+}"
+    # The directory travels escaped (\\, \n, \r), so a newline in it cannot become
+    # part of the command; decode it here, keeping a trailing newline.
+    cwd="$(printf '%b' "$field"; printf x)"
+    cwd="${cwd%x}"
+fi
+
+case "$status" in
+FAULT) fault "could not read the hook input" ;;
+UNKNOWN) note_allow "agent-guard: unknown hook payload, allowing" ;;
+ALLOW)
+    allow_out
+    exit 0
     ;;
+DRIFT)
+    if [ -n "$agent" ]; then deny_fault "agent-guard: $eff payload has no $field (schema changed?)"; fi
+    note_allow "agent-guard: payload has no $field, allowing"
+    ;;
+RUN) ;;
+*) fault "could not read the hook input" ;;
 esac
-[ -n "$cmd" ] || exit 0
 
 # Fast path: most commands never mention gh, git or a shell string.
 case "$cmd" in
 *gh* | *git* | *" -c"* | *eval*) ;;
-*) exit 0 ;;
+*)
+    allow_out
+    exit 0
+    ;;
 esac
 
 eff_dir="${cwd:-$PWD}"
 switches="" # one line per branch change in this command: <git dir><tab><branch>
 depth=0
-
-block() { # block <rule> <fix>
-    printf 'agent-guard: %s\nFix: %s\n' "$1" "$2" >&2
-    exit 2
-}
 
 # One part per line; separators inside quotes become control characters, so a
 # quoted `;` or `&&` does not split. Heredoc bodies are dropped.
@@ -145,8 +398,8 @@ is_main() { [ "$1" = "main" ] || [ "$1" = "master" ]; }
 
 may_match_main() { # may_match_main <refspec destination with a *>
     local m
-    for m in main master refs/heads/main refs/heads/master; do
-        # shellcheck disable=SC2254
+    for m in main master heads/main heads/master refs/heads/main refs/heads/master; do
+        # shellcheck disable=SC2254 # $1 is an intentional refspec glob pattern
         case "$m" in $1) return 0 ;; esac
     done
     return 1
@@ -406,9 +659,11 @@ check_git() { # check_git <words...>, the words after `git`
                 continue
                 ;;
             esac
-            dst="${dst#refs/heads/}"
+            # git reads heads/main as refs/heads/main and @ as HEAD.
+            dst="${dst#refs/}"
+            dst="${dst#heads/}"
             if is_main "$dst"; then block "$msg" "$fix"; fi
-            if [ "$dst" = "HEAD" ] && is_main "$b"; then block "$msg" "$fix"; fi
+            if { [ "$dst" = "HEAD" ] || [ "$dst" = "@" ]; } && is_main "$b"; then block "$msg" "$fix"; fi
         done
         ;;
     esac
@@ -418,7 +673,7 @@ check_git() { # check_git <words...>, the words after `git`
 check_segment() { # check_segment <one part>
     local seg="$1" word i=0
     local -a w=()
-    # shellcheck disable=SC2162
+    # shellcheck disable=SC2162 # intentional backslash handling when splitting shell words
     read -a w <<<"$seg" || true
     local n="${#w[@]}"
     local -a c=()
@@ -501,4 +756,5 @@ EOF
 }
 
 check_command "$cmd"
+allow_out
 exit 0

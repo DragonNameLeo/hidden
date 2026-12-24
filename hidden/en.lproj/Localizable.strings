@@ -114,8 +114,14 @@ Steps to view always hidden icons:
 "Keyboard shortcut" = "Keyboard shortcut";
 "Type a Shortcut…" = "Type a Shortcut…";
 "Clear" = "Clear";
+"Also open « on a double click" = "Also open « on a double click";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar.";
 "Also show hidden icons when you" = "Also show hidden icons when you";
 "Rest the pointer on the menu bar" = "Rest the pointer on the menu bar";
+"Wait before showing" = "Wait before showing";
+"Instantly" = "Instantly";
+"Hide when the pointer leaves the menu bar" = "Hide when the pointer leaves the menu bar";
+"Waits while a menu from an icon is open." = "Waits while a menu from an icon is open.";
 "Scroll down on the menu bar" = "Scroll down on the menu bar";
 "Scroll up to hide them again." = "Scroll up to hide them again.";
 "Click empty space in the menu bar" = "Click empty space in the menu bar";
@@ -326,3 +332,5 @@ Steps to view always hidden icons:
 "Restore" = "Restore";
 "Settings restored: %d" = "Settings restored: %d";
 "New icons hidden: %d" = "New icons hidden: %d";
+"macOS blocks hiding on this version" = "macOS blocks hiding on this version";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept.";

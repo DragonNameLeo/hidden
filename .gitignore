@@ -140,3 +140,11 @@ DerivedData/
 /docs/specs/
 /docs/implementation-notes/
 /.planning/
+
+# BEGIN repokit local agent files
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+# END repokit local agent files

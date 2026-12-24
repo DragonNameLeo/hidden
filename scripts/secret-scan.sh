@@ -28,9 +28,14 @@
 # hosts without repokit. The config still comes from beside this script
 # (REPOKIT_CONFIG_DIR), so in CI it is the base branch's copy. The --help probe
 # keeps an older repokit (one without this verb) on the Bash path.
-if [ "${REPOKIT_FORCE_BASH:-0}" != "1" ] && repokit secret-scan --help </dev/null >/dev/null 2>&1; then
+if [ "${REPOKIT_FORCE_BASH:-0}" != "1" ] && rk="$(command -v repokit 2>/dev/null)" &&
+    case "$rk" in /*) true ;; *) false ;; esac &&
+    rk_dir="$(cd "$(dirname "$rk")" 2>/dev/null && pwd -P)" &&
+    top="$(cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" 2>/dev/null && pwd -P)" &&
+    case "$rk_dir/" in "$top"/*) false ;; *) true ;; esac &&
+    "$rk" secret-scan --help </dev/null >/dev/null 2>&1; then
     cfg_dir="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
-    REPOKIT_CONFIG_DIR="${cfg_dir:-$PWD}" exec repokit secret-scan "$@"
+    REPOKIT_CONFIG_DIR="${cfg_dir:-$PWD}" exec "$rk" secret-scan "$@"
 fi
 
 set -uo pipefail
@@ -150,9 +155,9 @@ toml_read() {
             if (!open && !done) unsupported = 1
         }
         BEGIN {
-            n = split("profile preset ci door_paths product_paths runner_labels maintainers test_commands secret_scan_exclude waiver ci.mode ci.trust ci.cancel_superseded ci.affected_only ci.nightly_cold ci.xcode ci.xcode.logic_target waiver.id waiver.reason waiver.expires", names, " ")
+            n = split("profile preset ci door_paths product_paths protected_paths changelog_paths runner_labels maintainers agent_author sole_owner test_commands secret_scan_exclude sync_exclude board_id_prefix agent_files changelog_dir waiver readiness suites ci.mode ci.trust ci.cancel_superseded ci.affected_only ci.nightly_cold ci.xcode ci.xcode.logic_target readiness.contributor_cold_start readiness.agent_context waiver.id waiver.reason waiver.expires suites.name suites.paths suites.command gates gates.mode gates.wave_branch_prefixes gates.batch_branch_prefixes gates.feature_pr_require_proof gates.feature_pr_require_independent_check gates.door_pr_require_proof gates.door_pr_require_independent_check gates.protected_pr_require_proof gates.protected_pr_require_independent_check gates.wave_pr_require_proof gates.wave_pr_require_independent_check gates.batch_pr_require_proof gates.batch_pr_require_independent_check gates.independent_check_context gates.trusted_verifiers gates.trusted_check_apps gates.independent_check_accept_approval gates.merge_rerun_local_tests", names, " ")
             for (i = 1; i <= n; i++) known[names[i]] = 1
-            tables["ci"] = 1; tables["ci.xcode"] = 1; tables["waiver"] = 1
+            tables["ci"] = 1; tables["ci.xcode"] = 1; tables["readiness"] = 1; tables["waiver"] = 1; tables["suites"] = 1; tables["gates"] = 1
         }
         {
             raw = $0
@@ -371,8 +376,11 @@ in_batches scan_marked "$work/text"
 
 # Only the files with a match are read again, once per pattern, for the line and the name.
 locate() {
-    # shellcheck disable=SC2086
-    find_in "$work/lines" -anzE ${flags[$n]} -e "${res[$n]}" --and --not -e 'secret-scan: allow' -- "$@"
+    if [ -n "${flags[$n]}" ]; then
+        find_in "$work/lines" -anzE "${flags[$n]}" -e "${res[$n]}" --and --not -e 'secret-scan: allow' -- "$@"
+    else
+        find_in "$work/lines" -anzE -e "${res[$n]}" --and --not -e 'secret-scan: allow' -- "$@"
+    fi
 }
 for n in "${!res[@]}"; do
     : >"$work/lines"

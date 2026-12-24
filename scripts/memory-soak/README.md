@@ -29,7 +29,7 @@ The LaunchAgent is `mini.hiddenbar-memory-soak`. It runs at load and every 3600 
 
 ## Heartbeat
 
-Each completed sample pings the `mini.hiddenbar-memory-soak` vps-mon heartbeat (`~/.config/vps-mon/hiddenbar-memory-soak-heartbeat-url`, through vps-mon `bin/hb-ping`). A sample with no footprint reading does not ping. No URL file, or a failed ping, changes nothing. The end-date branch does not ping, so the heartbeat goes silent once the soak is over: at the end epoch (1796051986, 2026-11-30) retire it with vps-mon `bin/retire-heartbeat mini.hiddenbar-memory-soak`. `scripts/memory-soak/test-heartbeat` proves it.
+Each completed sample pings the `mini.hiddenbar-memory-soak` Watchkeeper heartbeat (`~/.config/watchkeeper/hiddenbar-memory-soak-heartbeat-url`, through Watchkeeper `bin/hb-ping`). A sample with no footprint reading does not ping. No URL file, or a failed ping, changes nothing. The end-date branch does not ping, so the heartbeat goes silent once the soak is over: at the end epoch (1796051986, 2026-11-30) retire it with Watchkeeper `bin/retire-heartbeat mini.hiddenbar-memory-soak`. `scripts/memory-soak/test-heartbeat` proves it.
 
 ## Reading a leak
 

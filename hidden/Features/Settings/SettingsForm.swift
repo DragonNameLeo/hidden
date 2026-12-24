@@ -320,7 +320,8 @@ class SettingsPaneController: NSViewController {
         view = root
         buildForm()
         for name: Notification.Name in [.prefsChanged, .alwayHideToggle, .useFullStatusBarToggle, .stealthExpandIconToggle,
-                                        .arrowStyleChanged, .accessibilityPermissionChanged, .unkeepableSystemItemsChanged] {
+                                        .arrowStyleChanged, .accessibilityPermissionChanged, .unkeepableSystemItemsChanged,
+                                        .visibilityBlockedByOSChanged] {
             NotificationCenter.default.addObserver(self, selector: #selector(refreshAll), name: name, object: nil)
         }
     }

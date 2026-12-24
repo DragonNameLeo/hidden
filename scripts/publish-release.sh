@@ -7,8 +7,8 @@
 # Dry run is the default: the read-only preflight, then every command the publish would run and
 # every check it would make, as text. Nothing is tagged, pushed, created, uploaded or changed.
 # --apply runs the steps, one result line each:
-#   1  body     the CHANGELOG section `## v<version> (<date>)` at the release commit, up to the next
-#               `## v`, written to <dir>/publish-notes.md
+#   1  body     the CHANGELOG section `## [<version>]` (or legacy `## v<version>`) at the release
+#               commit, up to the next `## ` heading, written to <dir>/publish-notes.md
 #   2  tag      v<version> (lightweight, like the earlier tags) at the HEAD checks.md records; pushed
 #   3  draft    gh release create --draft --verify-tag --title "v<version>: <short title>"
 #   4  upload   both zips and appcast.xml; names and sizes read back
@@ -142,10 +142,16 @@ read_versions() { # pbxproj : prints "<marketing> <build>", rc 1 when the values
   echo "$mv $cv"
 }
 
-changelog_section() { # version < CHANGELOG : the body under `## v<version> (`, blank edge lines trimmed
-  awk -v h="## v$1 (" '
-    index($0, h) == 1 && !s { s = 1; next }
-    s && /^## v/ { exit }
+changelog_heading() { # version file : rc 0 when a `## [<version>]` or legacy `## v<version>` heading exists
+  local v="${1//./\\.}"
+  grep -qE "^## (\\[$v\\]|v$v)([[:space:]]|\$)" "$2"
+}
+
+changelog_section() { # version < CHANGELOG : the body under `## [<version>]` or `## v<version>` up to the next `## `, blank edge lines trimmed
+  awk -v b="## [$1]" -v l="## v$1" '
+    function at(h) { return index($0, h) == 1 && (length($0) == length(h) || substr($0, length(h) + 1, 1) ~ /[[:space:]]/) }
+    !s && (at(b) || at(l)) { s = 1; next }
+    s && /^## / { exit }
     s { buf[++n] = $0 }
     END {
       a = 1; while (a <= n && buf[a] ~ /^[[:space:]]*$/) a++
@@ -250,9 +256,9 @@ EOF
 
   if git -C "$ROOT" show "$HEAD_SHA:CHANGELOG.md" > "$T/changelog.md" 2>/dev/null; then
     changelog_section "$VER" < "$T/changelog.md" > "$T/body.md"
-    if grep -q '[^[:space:]]' "$T/body.md"; then pre_ok "CHANGELOG" "'## v$VER (' at ${HEAD_SHA:0:7}: $(grep -c . "$T/body.md") lines"
-    elif grep -q "^## v$VER (" "$T/changelog.md"; then pre_no "CHANGELOG" "the '## v$VER (' section at ${HEAD_SHA:0:7} is empty"
-    else pre_no "CHANGELOG" "no '## v$VER (<date>)' heading in CHANGELOG.md at ${HEAD_SHA:0:7}"; fi
+    if grep -q '[^[:space:]]' "$T/body.md"; then pre_ok "CHANGELOG" "'## [$VER]' or '## v$VER' at ${HEAD_SHA:0:7}: $(grep -c . "$T/body.md") lines"
+    elif changelog_heading "$VER" "$T/changelog.md"; then pre_no "CHANGELOG" "the '## [$VER]' or '## v$VER' section at ${HEAD_SHA:0:7} is empty"
+    else pre_no "CHANGELOG" "no '## [$VER]' or '## v$VER' heading in CHANGELOG.md at ${HEAD_SHA:0:7}"; fi
   else pre_no "CHANGELOG" "git show $HEAD_SHA:CHANGELOG.md failed"; fi
 
   if git -C "$ROOT" rev-parse -q --verify "refs/tags/v$VER" >/dev/null 2>&1; then pre_no "Tag (local)" "tag v$VER already exists locally"
@@ -302,7 +308,7 @@ ok() { say "$ME: [$1] $(step_name "$1"): ok, $2"; }
 pr_ref() { printf '%s' "${PR_NUM:-<pr-number>}"; }
 
 step_1() {
-  if [ "$1" = plan ]; then say "      write $NOTES: the '## v$VER (' section of CHANGELOG.md at ${HEAD_SHA:0:7}"; return 0; fi
+  if [ "$1" = plan ]; then say "      write $NOTES: the '## [$VER]' or '## v$VER' section of CHANGELOG.md at ${HEAD_SHA:0:7}"; return 0; fi
   cp "$T/body.md" "$NOTES" || { FAIL_REASON="cannot write $NOTES"; return 1; }
   ok 1 "$NOTES, $(grep -c . "$NOTES") lines"
 }

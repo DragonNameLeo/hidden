@@ -88,8 +88,14 @@ Her zaman gizli simgeleri görüntüleme adımları:
 "Keyboard shortcut" = "Klavye kısayolu";
 "Type a Shortcut…" = "Kısayol Yazın…";
 "Clear" = "Temizle";
+"Also open « on a double click" = "Çift tıklamada « düğmesini de aç";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Oka çift tıklayın veya klavye kısayoluna iki kez basın: çubuk genişler ve menü çubuğuna sığmayan simgeler için macOS’in « düğmesi de açılır.";
 "Also show hidden icons when you" = "Gizli simgeleri ayrıca şu durumlarda göster";
 "Rest the pointer on the menu bar" = "İşaretçiyi menü çubuğunda beklet";
+"Wait before showing" = "Göstermeden önce bekle";
+"Instantly" = "Hemen";
+"Hide when the pointer leaves the menu bar" = "İşaretçi menü çubuğundan ayrılınca gizle";
+"Waits while a menu from an icon is open." = "Bir simgenin menüsü açıkken bekler.";
 "Scroll down on the menu bar" = "Menü çubuğunda aşağı kaydır";
 "Scroll up to hide them again." = "Yeniden gizlemek için yukarı kaydırın.";
 "Click empty space in the menu bar" = "Menü çubuğundaki boş alana tıkla";
@@ -328,3 +334,5 @@ Her zaman gizli simgeleri görüntüleme adımları:
 "Restore" = "Geri Yükle";
 "Settings restored: %d" = "Geri yüklenen ayarlar: %d";
 "New icons hidden: %d" = "Gizlenen yeni simgeler: %d";
+"macOS blocks hiding on this version" = "Bu macOS sürümü gizlemeyi engelliyor";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Bu macOS sürümü Hidden Bar'ın menü çubuğu simgelerini gizlemesini engelliyor, bu yüzden tüm simgeler görünür kalıyor. Ayarların korunuyor.";

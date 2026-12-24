@@ -1,7 +1,7 @@
 # Verified false positives for scripts/check-no-tenant-leak.sh (BLD-06).
 # Only paths audited and confirmed free of personal/tenant leaks belong here:
 # - Synthetic test fixture paths in unit tests (AutoStartTests, MenuBarEngineTests)
-# - Public support email addresses (support@console.so, historical macos@d.foundation)
+# - Public support email addresses (console.so and historical d.foundation)
 HiddenBarTests/AutoStartTests.swift
 HiddenBarTests/MenuBarEngineTests.swift
 CHANGELOG.md

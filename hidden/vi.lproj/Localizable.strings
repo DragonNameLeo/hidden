@@ -87,8 +87,14 @@ Các bước xem biểu tượng luôn ẩn:
 "Keyboard shortcut" = "Phím tắt bàn phím";
 "Type a Shortcut…" = "Nhập phím tắt…";
 "Clear" = "Xóa";
+"Also open « on a double click" = "Mở cả « khi nhấp đúp";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Nhấp đúp vào mũi tên hoặc nhấn phím tắt hai lần: thanh sẽ mở rộng và nút « của macOS cũng mở ra, dành cho các biểu tượng không vừa trên thanh menu.";
 "Also show hidden icons when you" = "Cũng hiện biểu tượng ẩn khi bạn";
 "Rest the pointer on the menu bar" = "Để con trỏ dừng trên thanh menu";
+"Wait before showing" = "Chờ trước khi hiện";
+"Instantly" = "Ngay lập tức";
+"Hide when the pointer leaves the menu bar" = "Ẩn khi con trỏ rời khỏi thanh menu";
+"Waits while a menu from an icon is open." = "Chờ trong khi menu của một biểu tượng đang mở.";
 "Scroll down on the menu bar" = "Cuộn xuống trên thanh menu";
 "Scroll up to hide them again." = "Cuộn lên để ẩn chúng lại.";
 "Click empty space in the menu bar" = "Nhấp vào khoảng trống trên thanh menu";
@@ -327,3 +333,5 @@ Các bước xem biểu tượng luôn ẩn:
 "Restore" = "Khôi phục";
 "Settings restored: %d" = "Đã khôi phục cài đặt: %d";
 "New icons hidden: %d" = "Biểu tượng mới đã ẩn: %d";
+"macOS blocks hiding on this version" = "Phiên bản macOS này chặn việc ẩn";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Phiên bản macOS này không cho Hidden Bar ẩn các biểu tượng trên thanh menu, nên mọi biểu tượng vẫn hiển thị. Cài đặt của bạn được giữ nguyên.";

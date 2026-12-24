@@ -29,7 +29,7 @@ Hidden Bar lets you hide menu bar items to give your Mac a cleaner look.
 
 ## 🚀 Install
 
-> **Official downloads.** Console Labs publishes Hidden Bar only through [GitHub Releases](https://github.com/consolelabs/hidden/releases), the Homebrew cask `hiddenbar`, and the [Mac App Store listing](https://itunes.apple.com/app/hidden-bar/id1452453066). Any other site offering Hidden Bar (for example `hiddenbar.app`) is not run by Console Labs.
+> **Official downloads.** The website of Hidden Bar is [hidden.console.so](https://hidden.console.so). Console Labs publishes the app only through [GitHub Releases](https://github.com/consolelabs/hidden/releases), the Homebrew cask `hiddenbar`, and the [Mac App Store listing](https://itunes.apple.com/app/hidden-bar/id1452453066). Any other site offering Hidden Bar (for example `hiddenbar.app`) is not run by Console Labs.
 
 ###  App Store
 
@@ -90,8 +90,11 @@ Later versions require macOS 13 because autostart moved to the `SMAppService`
 API introduced there.
 
 ## You may also like
-- [Blurred](https://apps.apple.com/app/id1497527363) - A macOS utility that helps reduce distraction by dimming your inactive noise
+- [Blurred](https://blurred.console.so) - A macOS utility that helps reduce distraction by dimming your inactive noise
 - [VimMotion](https://github.com/consolelabs/VimMotionApp) Vim style shortcut for MacOS
+- [Hacker Bar](https://hackerbar.console.so) - Hacker News, Lobsters and your own feeds in the menu bar
+- [Spacedown](https://spacedown.console.so) - Read Markdown in Quick Look
+
 ## License
 
 MIT &copy; [Console Labs](https://console.so)

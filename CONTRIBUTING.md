@@ -11,7 +11,7 @@ Please note we have a [Code of Conduct](CODE_OF_CONDUCT.md); please follow it in
    build.
 2. Please fully test whether the existing features are affected by your modifications.
 3. Follow the git-flow workflow. You can see more about git-flow [here](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow)
-4. Pull requests must pass CI (both schemes build and test); run `scripts/test.sh` locally first.
+4. Pull requests must pass CI (both schemes build and test); run `scripts/test.sh --unit-only` locally first (CI runs the app-hosted tests; never run them on your own desktop outside a VM).
 
 ### UI proof
 

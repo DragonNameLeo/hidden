@@ -155,7 +155,7 @@ class AppDelegate: NSObject, NSApplicationDelegate{
     
     func setupHotKey() {
         hotKeys.register(key: UserDefaults.Key.globalKey, title: "Show or hide icons".localized) { [weak self] in
-            self?.statusBarController.expandCollapseIfNeeded()
+            self?.statusBarController.handleShortcutPress()
         }
         #if HIDDENBAR_NATIVE_VISIBILITY
         Self.registerNativeEngineHotKeys(in: hotKeys, usesNativeEngine: MenuBarEngineFactory.usesNativeEngine(),

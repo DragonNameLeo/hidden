@@ -64,11 +64,17 @@ enum SettingsStatus: Equatable {
     case needsAccessibility
     case outsideApplications
     case appStoreOnMacOS27
+    /// macOS refused the restriction hiding needs; no setting changes that.
+    case macOSBlocksHiding
 
     static func resolve(build: SettingsBuild, osMajorVersion: Int,
-                        runsFromApplicationsFolder: Bool, accessibilityMissing: Bool) -> SettingsStatus {
+                        runsFromApplicationsFolder: Bool, accessibilityMissing: Bool,
+                        hidingBlockedByOS: Bool = false) -> SettingsStatus {
         guard osMajorVersion >= 27 else { return .working }
         if build == .appStore { return .appStoreOnMacOS27 }
+        // Only a refusal that already happened is known, so it outranks the checks
+        // that would have stopped a collapse before macOS was asked.
+        if hidingBlockedByOS { return .macOSBlocksHiding }
         // Outside /Applications macOS 27 hides nothing even with the permission,
         // and moving the app can reset the grant, so the move comes first.
         if !runsFromApplicationsFolder { return .outsideApplications }
@@ -139,5 +145,29 @@ enum AutoHideChoice: Equatable {
         case .never: return (false, nil)
         case .after(let seconds): return (true, seconds)
         }
+    }
+}
+
+/// The hover-to-expand wait offered in Settings. A value set from the command
+/// line that is not in the list selects the nearest one, without rewriting it.
+enum HoverDelayChoice {
+    /// The wait when nothing is stored; Preferences reads it from here.
+    static let defaultDelay: TimeInterval = 0.3
+    static let delays: [TimeInterval] = [0, 0.1, 0.2, 0.3, 0.5, 1]
+
+    static func index(for seconds: TimeInterval) -> Int {
+        let nearest = delays.enumerated().min { abs($0.element - seconds) < abs($1.element - seconds) }
+        return nearest?.offset ?? 0
+    }
+
+    /// "Instantly" for 0, else the duration as macOS writes it in this language.
+    static func title(for seconds: TimeInterval, locale: Locale = .current) -> String {
+        guard seconds > 0 else { return "Instantly".localized }
+        let formatter = MeasurementFormatter()
+        formatter.locale = locale
+        formatter.unitOptions = .providedUnit
+        formatter.unitStyle = .medium
+        formatter.numberFormatter.maximumFractionDigits = 1
+        return formatter.string(from: Measurement(value: seconds, unit: UnitDuration.seconds))
     }
 }

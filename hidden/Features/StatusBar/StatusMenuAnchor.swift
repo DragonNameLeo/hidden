@@ -132,3 +132,24 @@ enum StatusMenuAnchor {
         return screens.first(where: { $0.frame.contains(pointer) }) ?? screens.first
     }
 }
+
+/// Anchoring rules for popovers (`NSPopover`) attached to a status bar button
+/// (`NSStatusBarButton`) or other `NSView`.
+///
+/// `NSPopover.show(relativeTo:of:preferredEdge:)` interprets `preferredEdge` in
+/// `positioningView`'s coordinate space (respecting `isFlipped`). Because
+/// `NSStatusBarButton` inherits `isFlipped == true` from `NSButton`, `.minY` is
+/// its top edge (the top of the menu bar), not its bottom edge. Anchoring to
+/// `.maxY` when flipped places the popover directly below the button without
+/// relying on AppKit rejecting an above-bar frame and flipping it downward.
+enum StatusPopoverAnchor {
+    /// Edge of `positioningView` that opens downward (below the view).
+    static func preferredEdge(isFlipped: Bool) -> NSRectEdge {
+        return isFlipped ? .maxY : .minY
+    }
+
+    /// Shows `popover` anchored directly below `view` using its coordinate orientation.
+    static func show(_ popover: NSPopover, from view: NSView) {
+        popover.show(relativeTo: view.bounds, of: view, preferredEdge: preferredEdge(isFlipped: view.isFlipped))
+    }
+}

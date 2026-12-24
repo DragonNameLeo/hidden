@@ -6,11 +6,11 @@
 #   sample [END_EPOCH]    END_EPOCH: unix seconds. Past it, boot the LaunchAgent out and exit.
 #
 # Env: HB_SOAK_LOG (default ~/Library/Logs/hiddenbar-memory-soak.log), HB_SOAK_APP, HB_SOAK_LABEL,
-#      HB_SOAK_HB_FILE and HB_SOAK_PING (the vps-mon heartbeat URL file and the hb-ping helper).
+#      HB_SOAK_HB_FILE and HB_SOAK_PING (the Watchkeeper heartbeat URL file and the hb-ping helper).
 #
 # Liveness: each completed sample (app running or not, but not one with footprint=NA) pings the mini.hiddenbar-memory-soak heartbeat.
 # No URL file or a failed ping never changes the exit code. The end-epoch branch does NOT ping, so the
-# heartbeat goes silent after the soak by design: retire it with vps-mon bin/retire-heartbeat then.
+# heartbeat goes silent after the soak by design: retire it with Watchkeeper bin/retire-heartbeat then.
 # Line: TS pid=N up=ETIME footprint=B peak=B nodes=N heap_bytes=B version=SHORT+BUILD
 set -u
 
@@ -18,8 +18,8 @@ LOG="${HB_SOAK_LOG:-$HOME/Library/Logs/hiddenbar-memory-soak.log}"
 APP="${HB_SOAK_APP:-/Applications/Hidden Bar.app}"
 LABEL="${HB_SOAK_LABEL:-mini.hiddenbar-memory-soak}"
 END_EPOCH="${1:-}"
-HB_FILE="${HB_SOAK_HB_FILE:-$HOME/.config/vps-mon/hiddenbar-memory-soak-heartbeat-url}"
-HB_PING="${HB_SOAK_PING:-$HOME/workspace/dwarvesf/vps-mon/bin/hb-ping}"
+HB_FILE="${HB_SOAK_HB_FILE:-$HOME/.config/watchkeeper/hiddenbar-memory-soak-heartbeat-url}"
+HB_PING="${HB_SOAK_PING:-$HOME/workspace/consolelabs/watchkeeper/bin/hb-ping}"
 
 mkdir -p "$(dirname "$LOG")"
 ts() { date +%Y-%m-%dT%H:%M:%S%z; }

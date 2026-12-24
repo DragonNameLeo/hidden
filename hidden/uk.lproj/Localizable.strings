@@ -87,8 +87,14 @@
 "Keyboard shortcut" = "Комбінація клавіш";
 "Type a Shortcut…" = "Введіть комбінацію…";
 "Clear" = "Очистити";
+"Also open « on a double click" = "Подвійним клацанням відкривати й «";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "Двічі клацніть стрілку або двічі натисніть комбінацію клавіш: рядок розгорнеться, і відкриється також кнопка « macOS для піктограм, які не вміщуються в рядок меню.";
 "Also show hidden icons when you" = "Також показувати приховані піктограми, коли ви";
 "Rest the pointer on the menu bar" = "Затримуєте вказівник на рядку меню";
+"Wait before showing" = "Затримка перед показом";
+"Instantly" = "Одразу";
+"Hide when the pointer leaves the menu bar" = "Ховати, коли вказівник залишає рядок меню";
+"Waits while a menu from an icon is open." = "Чекає, поки відкрите меню значка.";
 "Scroll down on the menu bar" = "Прокручуєте вниз на рядку меню";
 "Scroll up to hide them again." = "Прокрутіть вгору, щоб знову їх приховати.";
 "Click empty space in the menu bar" = "Клацаєте порожнє місце в рядку меню";
@@ -327,3 +333,5 @@
 "Restore" = "Відновити";
 "Settings restored: %d" = "Відновлено налаштувань: %d";
 "New icons hidden: %d" = "Приховані нові значки: %d";
+"macOS blocks hiding on this version" = "Ця версія macOS блокує приховування";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "Ця версія macOS не дозволяє Hidden Bar приховувати значки в рядку меню, тому всі значки залишаються видимими. Ваші налаштування збережено.";

@@ -88,8 +88,14 @@
 "Keyboard shortcut" = "اختصار لوحة المفاتيح";
 "Type a Shortcut…" = "اكتب اختصارًا…";
 "Clear" = "مسح";
+"Also open « on a double click" = "فتح « أيضًا عند النقر المزدوج";
+"Double-click the arrow or press the keyboard shortcut twice: the bar expands and macOS's « button opens too, for the icons that do not fit in the menu bar." = "انقر نقرًا مزدوجًا على السهم أو اضغط اختصار لوحة المفاتيح مرتين: يتوسع الشريط ويُفتح زر « في macOS أيضًا، للأيقونات التي لا تتسع في شريط القائمة.";
 "Also show hidden icons when you" = "إظهار الأيقونات المخفية أيضًا عند";
 "Rest the pointer on the menu bar" = "ترك المؤشر على شريط القائمة";
+"Wait before showing" = "الانتظار قبل الإظهار";
+"Instantly" = "فورًا";
+"Hide when the pointer leaves the menu bar" = "الإخفاء عند مغادرة المؤشر شريط القائمة";
+"Waits while a menu from an icon is open." = "ينتظر ما دامت قائمة من أيقونة مفتوحة.";
 "Scroll down on the menu bar" = "التمرير لأسفل على شريط القائمة";
 "Scroll up to hide them again." = "مرّر لأعلى لإخفائها مجددًا.";
 "Click empty space in the menu bar" = "النقر على مساحة فارغة في شريط القائمة";
@@ -328,3 +334,5 @@
 "Restore" = "استعادة";
 "Settings restored: %d" = "تمت استعادة الإعدادات: %d";
 "New icons hidden: %d" = "أيقونات جديدة مخفية: %d";
+"macOS blocks hiding on this version" = "هذا الإصدار من macOS يمنع الإخفاء";
+"This version of macOS blocks Hidden Bar from hiding menu bar icons, so every icon stays visible. Your settings are kept." = "يمنع هذا الإصدار من macOS تطبيق Hidden Bar من إخفاء أيقونات شريط القوائم، لذا تظل كل الأيقونات ظاهرة. إعداداتك محفوظة.";

@@ -2,12 +2,15 @@
 
 A proof is a file that shows a change works. Anyone can read it, run its commands and get the same result. This page has everything you need to write one.
 
+This file is shared with sibling devkits (`devkit`) and doubles as the verification marker when both tools run side by side: `repokit init` never overwrites an existing `docs/verification/README.md`.
+
 ## One file per PR
 
 - Write `docs/verification/<slug>.md`. The slug is the branch name without the type, for example `login-timeout`.
 - One file per PR, so two PRs never conflict on a proof. Do not edit another PR's file: proofs are dated evidence.
-- A change to any file that is not documentation needs one (VER-02). CI job `pr-shape` fails the PR without it.
+- A change to any file that is not documentation needs one (VER-02). CI job `pr-checks` fails the PR without it.
 - This README is never a proof. Editing it does not count.
+- Keep no hand-edited index or proof counts in `docs/verification/` (`INDEX.md`, `index.md`, `MATERIAL-INDEX.md`). Generate an index on demand with `bash scripts/proof-index.sh` instead; `pr-shape` refuses hand-edited proof index files unless the PR body carries `proof-index-ok: <reason, 10+ characters>`.
 - A change with no behavior effect (a comment, a rename, formatting) puts one line in the PR body: `no-proof: <reason, 10+ characters>`. CI prints the reason and skips the proof check.
 
 ## The block shape
@@ -27,13 +30,13 @@ Verdict: PASS
 - Command: the exact command, from the repo root.
 - Exit: the real exit code.
 - Output: real output. Trim to the lines that matter and say how many you cut. Never write "should work" or invent a line.
-- Verdict: PASS, or `RED, as expected` for a negative control.
+- Verdict: PASS, or `RED, as expected` for a negative control. A devkit-style negative control block that ends `Verdict: PASS` is also accepted when the same block records a line-start non-zero `Exit:` line (for example `Exit: 1`).
 
 CI reads the file, not only its name. At least one proof file in the PR must hold:
 
 1. an `Exit:` line;
 2. an `Output:` line with a non-empty line right after it;
-3. a line that starts `Verdict: RED`;
+3. a line that starts `Verdict: RED`, or a line that starts `Verdict: PASS` whose block records a line-start non-zero `Exit:` line (a bare `Verdict: PASS` with `Exit: 0` fails);
 4. the words "negative control" (any case).
 
 A missing part fails `pr-shape`, and the message names it. A file that has the labels and no real run is not a proof, and a reader will see that.
@@ -58,17 +61,49 @@ A green run alone proves little: a test that cannot fail proves nothing. Show th
 
 Name the one thing you broke. If the test stays green, the test is too weak: fix the test, then repeat.
 
-`scripts/negctl.sh` runs these steps for you and prints the block. Give it the test command and a command that breaks one thing:
+`scripts/negative-control.sh` runs these steps for you and prints the block. Give it the test command and a command that breaks one thing:
 
 ```sh
-bash scripts/negctl.sh "bash scripts/test-login.sh" "sed -i.bak 's/>= 8/>= 0/' src/login.sh"
+bash scripts/negative-control.sh "bash scripts/test-login.sh" "sed -i.bak 's/>= 8/>= 0/' src/login.sh"
 ```
 
-It refuses a tree with uncommitted changes to tracked files, wants green before and red under the break, restores the files the break changed, and wants green again. It exits 0 only for green, red, green. Paste the block it prints.
+It refuses a tree with uncommitted changes to tracked files, wants green before and red under the break, restores the files the break changed, and wants green again. It exits 0 only for green, red, green. Paste the block it prints. Pass `--timeout <seconds>` when a broken control might hang.
+
+- An absence check (for example secret scanning, leak scanning, or forbidden-marker checks) must also prove against a planted positive control so a broken search cannot falsely pass.
+- Any wrapper script that runs another test tool must exit non-zero when the captured log holds a failure, even if the wrapped tool exited 0.
+- For code that keeps state across runs or reads structured input, test two runs with different settings and one malformed input.
+
+## Verdict rule and round limit
+
+Before starting the first verification run, write down:
+
+1. **Verdict rule:** what counts as `FAIL` (a broken invariant, a regression, or a failing test).
+2. **Edge handling:** unrelated edge cases found during verification go into follow-up issues instead of expanding the loop indefinitely.
+3. **Round limit:** the maximum automated fix/review rounds before stopping for a human decision (default 3 rounds).
+
+Run the full-suite verification step alone on the machine without parallel builds competing for disk, CPU, or locks.
+
+## Flaky tests and timing bounds
+
+Do not wrap an unexplained failure in "run three times" retries or retry an assertion silently:
+
+- Retry only a step that fails for a documented cause, with a fixed retry cap and a clear log line on every retry; remove the repeat rule once the root cause is fixed.
+- Timing bounds warn on shared or virtual runners and fail strictly only when hardware timing is explicitly enabled (for example `REPOKIT_STRICT_TIMING=1`).
 
 ## Not proven
 
 List what the proof does not show, in plain words: a device you did not have, a job on the CI runner that you only ran locally, a path that needs a credential you do not have. A short honest list is better than a long claim.
+
+## Real-target smoke check
+
+Features or scripts that read or drive external binaries, OS UIs, or live services must not rely solely on synthetic fixtures or mocks (VER-06). This rule is opt-in: repos and PRs without external-target surfaces pass cleanly with zero noise.
+
+When a change touches an external target, opt in by adding `External target: <surface>` (for example `External target: external binary (shellcheck)`, `External target: OS UI`, or `External target: live service`) to the proof file, adding a `## Real-target smoke check` heading to the proof file, or adding `external-target: <surface>` to the PR body.
+
+Once declared, the proof file must include one of:
+
+1. A real-target smoke check naming the actual target on a `Real target: <name>` line next to a real command block (`Command:`, `Exit:`, `Output:`, `Verdict:`). Synthetic placeholders (`mock`, `fixture`, `synthetic`, `fake`, `stub`, `none`, `tbd`) do not satisfy the check.
+2. An explicit explanation under `## Not proven` (or `Not proven: <reason>`, 10+ characters) that names the real target or declared surface and states why it was unavailable in this environment (an unrelated boilerplate `Not proven` note does not satisfy `VER-06`).
 
 ## Rollback
 

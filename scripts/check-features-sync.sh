@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# check-features-sync.sh: keep docs/FEATURES.md true to the code.
+# check-features-sync.sh: keep docs/FEATURES.md (and docs/features/*.md when split) true to the code.
 #
 #   bash scripts/check-features-sync.sh [repo-root]
 #
+# Supports two layouts:
+#   - Split: docs/FEATURES.md is an index pointing to topic files under docs/features/*.md,
+#     each carrying a 6-column feature registry table.
+#   - Single file: docs/FEATURES.md holds the 6-column feature registry table directly.
+#
 # Fails (exit 1) when:
-#   - docs/FEATURES.md is missing, the registry table header is missing or a
+#   - docs/FEATURES.md is missing, a registry table header is missing, or a
 #     row has the wrong cell count;
+#   - in split layout, a docs/features/*.md file is not referenced from docs/FEATURES.md;
 #   - a row has an empty Feature or Owner cell, an empty User doc cell, or a
 #     Status that is not shipped, planned, experimental or deprecated;
 #   - a shipped row cites no code path, or cites a backticked path in
@@ -20,12 +26,13 @@ set -euo pipefail
 ROOT="${1:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "${ROOT}"
 
-FILE=docs/FEATURES.md
+INDEX_FILE=docs/FEATURES.md
+FEATURES_DIR=docs/features
 HEADER='| Feature | Status | Owner | Code entrypoints | Tests / Verification proof | User doc |'
 STATUSES='shipped planned experimental deprecated'
 
-if [ ! -f "${FILE}" ]; then
-  echo "features-sync: ${FILE} is missing" >&2
+if [ ! -f "${INDEX_FILE}" ]; then
+  echo "features-sync: ${INDEX_FILE} is missing" >&2
   exit 1
 fi
 
@@ -55,9 +62,9 @@ path_exists() {
   esac
 }
 
-# check_paths <line> <feature> <column label> <cell> [require-one]
+# check_paths <file> <line> <feature> <column label> <cell> [require-one]
 check_paths() {
-  local lineno="$1" feature="$2" label="$3" cell="$4" require="${5:-}"
+  local file="$1" lineno="$2" feature="$3" label="$4" cell="$5" require="${6:-}"
   local rest tok found=0
   rest="${cell}"
   while :; do
@@ -74,67 +81,126 @@ check_paths() {
     esac
     found=$((found + 1))
     if ! path_exists "${tok}"; then
-      err "line ${lineno}: shipped row '${feature}' cites missing ${label} path: ${tok}"
+      err "${file}:${lineno}: shipped row '${feature}' cites missing ${label} path: ${tok}"
     fi
   done
   if [ -n "${require}" ] && [ "${found}" -eq 0 ]; then
-    err "line ${lineno}: shipped row '${feature}' cites no backticked ${label} path"
+    err "${file}:${lineno}: shipped row '${feature}' cites no backticked ${label} path"
   fi
 }
 
-header_line=$(grep -nF -- "${HEADER}" "${FILE}" | head -n 1 | cut -d: -f1 || true)
-if [ -z "${header_line}" ]; then
-  err "table header not found; expected: ${HEADER}"
-  exit 1
+# Collect registry table files: if docs/FEATURES.md holds the registry table
+# header itself, stay in single-file mode (ignoring prose docs/features/*.md).
+# Enter split mode only when docs/FEATURES.md has no registry table header and
+# docs/features/*.md holds topic files.
+FILES=()
+split_mode=0
+if ! grep -qF -- "${HEADER}" "${INDEX_FILE}" && [ -d "${FEATURES_DIR}" ]; then
+  for f in "${FEATURES_DIR}"/*.md; do
+    [ -e "${f}" ] || continue
+    case "${f}" in
+      */README.md) continue ;;
+    esac
+    FILES+=("${f}")
+  done
+  if [ "${#FILES[@]}" -gt 0 ]; then
+    split_mode=1
+  fi
 fi
 
-sep_line=$((header_line + 1))
-sep=$(sed -n "${sep_line}p" "${FILE}")
-case "${sep}" in
-  '|---|---|---|---|---|---|' | '| --- | --- | --- | --- | --- | --- |') ;;
-  *) err "line ${sep_line}: expected the table separator row after the header" ;;
-esac
+if [ "${split_mode}" -eq 0 ]; then
+  FILES=("${INDEX_FILE}")
+fi
 
 rows=0
 shipped=0
-lineno=${sep_line}
-while IFS= read -r line; do
-  lineno=$((lineno + 1))
-  case "${line}" in
-    '|'*) ;;
-    *) break ;;
-  esac
-  rows=$((rows + 1))
-  body="${line#|}"
-  body="${body%|}"
-  pipes="${body//[^|]/}"
-  if [ "${#pipes}" -ne 5 ]; then
-    err "line ${lineno}: expected 6 cells, found $((${#pipes} + 1))"
-    continue
+
+check_table_file() {
+  local file="$1"
+  if [ -L "${file}" ] || [ ! -f "${file}" ]; then
+    err "${file}: must be a regular file"
+    return
   fi
-  IFS='|' read -r c_feature c_status c_owner c_code c_tests c_doc <<EOF
+
+  if [ "${split_mode}" -eq 1 ]; then
+    local base rel
+    base="${file##*/}"
+    rel="features/${base}"
+    if ! grep -qF -- "${file}" "${INDEX_FILE}" && ! grep -qF -- "${rel}" "${INDEX_FILE}"; then
+      err "${file} is not indexed in ${INDEX_FILE}; add it to the Topics table"
+    fi
+  fi
+
+  local header_line sep_line sep file_rows lineno line body pipes
+  local c_feature c_status c_owner c_code c_tests c_doc
+  local feature status owner
+
+  header_line=$(grep -nF -- "${HEADER}" "${file}" | head -n 1 | cut -d: -f1 || true)
+  if [ -z "${header_line}" ]; then
+    err "${file}: table header not found; expected: ${HEADER}"
+    return
+  fi
+
+  sep_line=$((header_line + 1))
+  sep=$(sed -n "${sep_line}p" "${file}")
+  case "${sep}" in
+    '|---|---|---|---|---|---|' | '| --- | --- | --- | --- | --- | --- |') ;;
+    *) err "${file}:${sep_line}: expected the table separator row after the header" ;;
+  esac
+
+  file_rows=0
+  lineno=${sep_line}
+  while IFS= read -r line; do
+    lineno=$((lineno + 1))
+    case "${line}" in
+      '|'*) ;;
+      *) break ;;
+    esac
+    file_rows=$((file_rows + 1))
+    rows=$((rows + 1))
+    body="${line#|}"
+    body="${body%|}"
+    pipes="${body//[^|]/}"
+    if [ "${#pipes}" -ne 5 ]; then
+      err "${file}:${lineno}: expected 6 cells, found $((${#pipes} + 1))"
+      continue
+    fi
+    IFS='|' read -r c_feature c_status c_owner c_code c_tests c_doc <<EOF
 ${body}
 EOF
-  feature=$(trim "${c_feature}")
-  status=$(trim "${c_status}")
-  owner=$(trim "${c_owner}")
-  [ -n "${feature}" ] || err "line ${lineno}: empty Feature cell"
-  [ -n "${owner}" ] || err "line ${lineno}: '${feature}' has an empty Owner cell"
-  [ -n "$(trim "${c_doc}")" ] || err "line ${lineno}: '${feature}' has an empty User doc cell"
-  case " ${STATUSES} " in
-    *" ${status} "*) ;;
-    *) err "line ${lineno}: '${feature}' has unknown Status '${status}' (want one of: ${STATUSES})" ;;
+    feature=$(trim "${c_feature}")
+    status=$(trim "${c_status}")
+    owner=$(trim "${c_owner}")
+    [ -n "${feature}" ] || err "${file}:${lineno}: empty Feature cell"
+    [ -n "${owner}" ] || err "${file}:${lineno}: '${feature}' has an empty Owner cell"
+    [ -n "$(trim "${c_doc}")" ] || err "${file}:${lineno}: '${feature}' has an empty User doc cell"
+    case " ${STATUSES} " in
+      *" ${status} "*) ;;
+      *) err "${file}:${lineno}: '${feature}' has unknown Status '${status}' (want one of: ${STATUSES})" ;;
+    esac
+    if [ "${status}" = "shipped" ]; then
+      shipped=$((shipped + 1))
+      check_paths "${file}" "${lineno}" "${feature}" "Code entrypoints" "${c_code}" require
+      check_paths "${file}" "${lineno}" "${feature}" "Tests / Verification proof" "${c_tests}"
+    fi
+  done < <(tail -n +$((sep_line + 1)) "${file}")
 
-  esac
-  if [ "${status}" = "shipped" ]; then
-    shipped=$((shipped + 1))
-    check_paths "${lineno}" "${feature}" "Code entrypoints" "${c_code}" require
-    check_paths "${lineno}" "${feature}" "Tests / Verification proof" "${c_tests}"
+  if [ "${file_rows}" -eq 0 ]; then
+    err "${file}: the registry table has no rows"
   fi
-done < <(tail -n +$((sep_line + 1)) "${FILE}")
+}
+
+for f in "${FILES[@]}"; do
+  check_table_file "${f}"
+done
 
 if [ "${rows}" -eq 0 ]; then
-  err "the registry table has no rows"
+  err "the feature registry has no rows"
+fi
+
+target_label="${INDEX_FILE}"
+if [ "${split_mode}" -eq 1 ]; then
+  target_label="${FEATURES_DIR}/*.md"
 fi
 
 # On repokit itself every top-level package under internal/ has a row. An
@@ -143,8 +209,8 @@ if [ -d internal ]; then
   for dir in internal/*/; do
     [ -d "${dir}" ] || continue
     pkg="${dir%/}"
-    if ! grep -qF -- "\`${pkg}/" "${FILE}"; then
-      err "package ${pkg}/ has no row in ${FILE}; add one in this PR"
+    if ! grep -qF -- "\`${pkg}/" "${FILES[@]}"; then
+      err "package ${pkg}/ has no row in ${target_label}; add one in this PR"
     fi
   done
 fi
@@ -155,8 +221,8 @@ verbs=""
 if [ -f cmd/repokit/main.go ]; then
   verbs=$(sed -n '/switch verb {/,/^	}/p' cmd/repokit/main.go | grep -o '"[a-z][a-z]*"' | tr -d '"' | sort -u)
   for v in ${verbs}; do
-    if ! grep -qF -- "\`repokit ${v}\`" "${FILE}" && ! grep -qF -- "\`repokit ${v} " "${FILE}"; then
-      err "CLI verb '${v}' has no row in ${FILE}; add one that names \`repokit ${v}\`"
+    if ! grep -qF -- "\`repokit ${v}\`" "${FILES[@]}" && ! grep -qF -- "\`repokit ${v} " "${FILES[@]}"; then
+      err "CLI verb '${v}' has no row in ${target_label}; add one that names \`repokit ${v}\`"
     fi
   done
 fi
@@ -166,15 +232,19 @@ reminders=0
 for dir in cmd/*/; do
   [ -d "${dir}" ] || continue
   pkg="${dir%/}"
-  if ! grep -qF -- "\`${pkg}/" "${FILE}"; then
-    echo "features-sync: reminder: ${pkg}/ has no row in ${FILE}; add one in this PR"
+  if ! grep -qF -- "\`${pkg}/" "${FILES[@]}"; then
+    echo "features-sync: reminder: ${pkg}/ has no row in ${target_label}; add one in this PR"
     reminders=$((reminders + 1))
   fi
 done
 
 if [ "${errors}" -ne 0 ]; then
-  echo "features-sync: FAILED (${errors} problem(s) in ${FILE})" >&2
+  echo "features-sync: FAILED (${errors} problem(s) in ${target_label})" >&2
   exit 1
 fi
 
-echo "features-sync: PASS (${rows} rows, ${shipped} shipped, ${reminders} package reminder(s))"
+if [ "${split_mode}" -eq 1 ]; then
+  echo "features-sync: PASS (${rows} rows across ${#FILES[@]} files, ${shipped} shipped, ${reminders} package reminder(s))"
+else
+  echo "features-sync: PASS (${rows} rows, ${shipped} shipped, ${reminders} package reminder(s))"
+fi
