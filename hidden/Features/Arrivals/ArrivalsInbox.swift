@@ -137,6 +137,53 @@ struct ArrivalsInbox: Equatable {
     }
 }
 
+// Apps whose first icon Hidden Bar hid by itself (Settings: "When an app adds a
+// new icon" › Hide It). The arrow counts them in red until the user has seen
+// them, by an expand they asked for or the outline drawn over the icon, and
+// the bar has collapsed again. An app that quits, or that the user moves to the
+// visible section, no longer counts. AppKit-free; NewHiddenIcons keeps it.
+struct NewHiddenIconsState: Equatable {
+    // Oldest first.
+    private(set) var bundles: [String] = []
+    // Seen in the expand that is open now: cleared when it collapses.
+    private(set) var seen: Set<String> = []
+
+    // Returns whether the count changed.
+    @discardableResult
+    mutating func add(_ bundle: String) -> Bool {
+        guard !bundles.contains(bundle) else { return false }
+        bundles.append(bundle)
+        return true
+    }
+
+    mutating func markSeen(_ some: [String]) {
+        seen.formUnion(some.filter(bundles.contains))
+    }
+
+    @discardableResult
+    mutating func barCollapsed() -> Bool {
+        guard !seen.isEmpty else { return false }
+        let before = bundles
+        bundles.removeAll { seen.contains($0) }
+        seen = []
+        return bundles != before
+    }
+
+    // Keeps the apps `isStillNew` says are still running and hidden.
+    @discardableResult
+    mutating func prune(keeping isStillNew: (String) -> Bool) -> Bool {
+        let before = bundles
+        bundles = bundles.filter(isStillNew)
+        seen = seen.filter(bundles.contains)
+        return bundles != before
+    }
+
+    // What the arrow's badge reads: a digit, or 9+.
+    static func badgeText(count: Int) -> String {
+        return count > 9 ? "9+" : String(count)
+    }
+}
+
 // The pending questions, kept across launches under `arrivalsPending`.
 struct UserDefaultsArrivalsPending {
     // Equal to UserDefaults.Key.arrivalsPending; written out so the logic tests need no Preferences code.

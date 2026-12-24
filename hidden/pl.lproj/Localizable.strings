@@ -326,3 +326,4 @@ Jak wyświetlić ikony „Zawsze ukryte”:
 "This replaces the settings you have now with the ones the App Store version saved." = "Obecne ustawienia zostaną zastąpione tymi, które zapisała wersja z App Store.";
 "Restore" = "Przywróć";
 "Settings restored: %d" = "Przywrócone ustawienia: %d";
+"New icons hidden: %d" = "Ukryte nowe ikony: %d";

@@ -325,3 +325,4 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "지금 설정을 App Store 버전에 저장된 설정으로 바꿉니다.";
 "Restore" = "복원";
 "Settings restored: %d" = "복원한 설정: %d개";
+"New icons hidden: %d" = "숨긴 새 아이콘: %d개";

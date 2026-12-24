@@ -115,6 +115,14 @@ class StatusBarController: MenuBarItemProvider {
         PreferencesWindowController.shared.select(.menuBarApps)
     })
     private var arrivalsObserver: NSObjectProtocol?
+    private var newHiddenIconsObserver: NSObjectProtocol?
+    // Outlines the icons Hide It hid while the expanded bar shows them.
+    private lazy var newIconsHighlighter = NewIconsHighlighter(
+        isSuppressed: { [weak self] in self?.isPresenting ?? false },
+        isExpanded: { [weak self] in !(self?.isCollapsed ?? true) },
+        barHeight: { [weak self] in
+            max(self?.btnExpandCollapse.button?.window?.frame.height ?? 0, NSStatusBar.system.thickness)
+        })
     // The type-to-find palette (direct build, native engine). Built on first use.
     private var paletteSession: PaletteRevealSession?
     private lazy var palette: PaletteController = makePalette()
@@ -537,6 +545,7 @@ class StatusBarController: MenuBarItemProvider {
         }
         fullBarThisExpansion = false
         revealController.barDidCollapse()
+        newHiddenIconsBarCollapsed()
         #if HIDDENBAR_NATIVE_VISIBILITY
         if userInitiated {
             SystemOverflowNotice.shared.checkAfterCollapse(arrow: btnExpandCollapse,
@@ -605,6 +614,7 @@ class StatusBarController: MenuBarItemProvider {
         }
         #if HIDDENBAR_NATIVE_VISIBILITY
         presentationController?.barExpanded()
+        newHiddenIconsBarExpanded(userInitiated: userInitiated)
         if userInitiated {
             SystemOverflowNotice.shared.checkAfterExpand(hiddenBundles: hiddenBundles,
                                                          isExpanded: { [weak self] in !(self?.isCollapsed ?? true) })
@@ -1210,7 +1220,11 @@ extension StatusBarController {
         #if HIDDENBAR_NATIVE_VISIBILITY
         guard MenuBarEngineFactory.usesNativeEngine() else { return }
         ArrivalsController.shared.start()
+        NewHiddenIcons.shared.start()
         arrivalsObserver = NotificationCenter.default.addObserver(forName: .arrivalsChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.syncArrivalsDot()
+        }
+        newHiddenIconsObserver = NotificationCenter.default.addObserver(forName: .newHiddenIconsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.syncArrivalsDot()
         }
         syncArrivalsDot()
@@ -1219,7 +1233,27 @@ extension StatusBarController {
 
     fileprivate func syncArrivalsDot() {
         #if HIDDENBAR_NATIVE_VISIBILITY
-        ArrivalsArrowDot.sync(on: btnExpandCollapse.button, visible: !ArrivalsController.shared.pending.isEmpty)
+        ArrivalsArrowDot.sync(on: btnExpandCollapse.button, visible: !ArrivalsController.shared.pending.isEmpty,
+                              count: NewHiddenIcons.shared.bundles.count)
+        #endif
+    }
+
+    // The bar expanded: an expand the user asked for shows them the new hidden
+    // icons, and the outline marks them while the bar is on screen.
+    fileprivate func newHiddenIconsBarExpanded(userInitiated: Bool) {
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        guard MenuBarEngineFactory.usesNativeEngine() else { return }
+        if userInitiated { NewHiddenIcons.shared.markSeen(NewHiddenIcons.shared.bundles) }
+        newIconsHighlighter.start()
+        #endif
+    }
+
+    // Collapsed again: what was seen no longer counts as new.
+    fileprivate func newHiddenIconsBarCollapsed() {
+        #if HIDDENBAR_NATIVE_VISIBILITY
+        guard MenuBarEngineFactory.usesNativeEngine() else { return }
+        newIconsHighlighter.stop()
+        NewHiddenIcons.shared.barCollapsed()
         #endif
     }
 

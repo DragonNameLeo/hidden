@@ -12,6 +12,75 @@ extension Notification.Name {
     // Posted on the main thread when the waiting arrivals change (a new one, an
     // answer, a lapse). The arrow's dot and the Icons list follow it.
     static let arrivalsChanged = Notification.Name("arrivalsChanged")
+    // Posted on the main thread when the new hidden icons change. The arrow's
+    // red count follows it.
+    static let newHiddenIconsChanged = Notification.Name("newHiddenIconsChanged")
+}
+
+// Keeps NewHiddenIconsState for this run: the engine and the arrivals inbox add
+// the apps whose first icon they hid; the arrow and its outline read them.
+final class NewHiddenIcons {
+    static let shared = NewHiddenIcons()
+
+    private(set) var state = NewHiddenIconsState()
+    private let center: NotificationCenter
+    private let workspaceCenter: NotificationCenter
+    private let table: MenuBarSectionMemory
+    private let isRunning: (String) -> Bool
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+
+    init(center: NotificationCenter = .default,
+         workspaceCenter: NotificationCenter = NSWorkspace.shared.notificationCenter,
+         table: MenuBarSectionMemory = UserDefaultsPinnedSections(defaults: AppDefaults.store),
+         isRunning: @escaping (String) -> Bool = { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }) {
+        self.center = center
+        self.workspaceCenter = workspaceCenter
+        self.table = table
+        self.isRunning = isRunning
+    }
+
+    deinit {
+        observers.forEach { center, observer in center.removeObserver(observer) }
+    }
+
+    // Starts following the table (an app moved to Visible) and quits. Safe to call twice.
+    func start() {
+        guard observers.isEmpty else { return }
+        // The catalog republishes as apps start and quit, agent apps included,
+        // which NSWorkspace does not post.
+        for (source, name) in [(center, Notification.Name.pinnedSectionsChanged),
+                               (center, Notification.Name.menuBarCatalogChanged),
+                               (workspaceCenter, NSWorkspace.didTerminateApplicationNotification)] {
+            observers.append((source, source.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.prune()
+            }))
+        }
+    }
+
+    var bundles: [String] { state.bundles }
+
+    func add(_ bundle: String) {
+        guard state.add(bundle) else { return }
+        NSLog("NewHiddenIcons: \(bundle) added its first icon and was hidden; \(state.bundles.count) new")
+        center.post(name: .newHiddenIconsChanged, object: self)
+    }
+
+    func markSeen(_ bundles: [String]) {
+        state.markSeen(bundles)
+    }
+
+    func barCollapsed() {
+        guard state.barCollapsed() else { return }
+        center.post(name: .newHiddenIconsChanged, object: self)
+    }
+
+    func prune() {
+        let table = self.table.sections
+        guard state.prune(keeping: { [isRunning] bundle in
+            isRunning(bundle) && (table[bundle].map { $0 != .visible } ?? false)
+        }) else { return }
+        center.post(name: .newHiddenIconsChanged, object: self)
+    }
 }
 
 // What the controller knows about one app, for the prompt.
@@ -49,6 +118,7 @@ final class ArrivalsController {
     private let place: (MenuBarSection, String) -> Void
     private let now: () -> Date
     private let schedule: LapseScheduler
+    private let newAppHidden: (String) -> Void
     // Cancels the timer that lapses the first waiting question.
     private var cancelLapse: (() -> Void)?
     private var observer: NSObjectProtocol?
@@ -72,7 +142,9 @@ final class ArrivalsController {
          lookup: @escaping (String) -> MenuBarCatalogEntry? = { MenuBarItemCatalog.shared.entry(for: $0) },
          place: ((MenuBarSection, String) -> Void)? = nil,
          now: @escaping () -> Date = Date.init,
-         schedule: @escaping LapseScheduler = ArrivalsController.mainRunLoopSchedule) {
+         schedule: @escaping LapseScheduler = ArrivalsController.mainRunLoopSchedule,
+         newAppHidden: @escaping (String) -> Void = { NewHiddenIcons.shared.add($0) }) {
+        self.newAppHidden = newAppHidden
         self.store = UserDefaultsArrivalsPending(defaults: defaults)
         self.center = center
         self.wakeCenter = wakeCenter
@@ -120,8 +192,13 @@ final class ArrivalsController {
     // A read found these apps for the first time (or the catalog republished the latest list).
     func catalogChanged(arrivals: [String]) {
         var next = inbox
-        let placements = next.receive(arrivals, choice: choice(), pinsSections: pinsSections(), table: table.sections)
+        let choice = self.choice()
+        let placements = next.receive(arrivals, choice: choice, pinsSections: pinsSections(), table: table.sections)
         apply(next, placements: placements)
+        // Hide It hid them without asking: the arrow counts them.
+        if choice == .hide {
+            placements.filter { $0.section != .visible }.forEach { newAppHidden($0.bundle) }
+        }
     }
 
     // Lapsed questions, and questions about apps the user removed from the Icons list.

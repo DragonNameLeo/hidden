@@ -328,3 +328,4 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "这将用 App Store 版保存的设置替换您当前的设置。";
 "Restore" = "恢复";
 "Settings restored: %d" = "已恢复的设置数：%d";
+"New icons hidden: %d" = "已隐藏的新图标：%d 个";

@@ -327,3 +327,4 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "سيؤدي هذا إلى استبدال إعداداتك الحالية بالإعدادات التي حفظها إصدار App Store.";
 "Restore" = "استعادة";
 "Settings restored: %d" = "تمت استعادة الإعدادات: %d";
+"New icons hidden: %d" = "أيقونات جديدة مخفية: %d";

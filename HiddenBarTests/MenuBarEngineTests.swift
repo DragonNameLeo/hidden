@@ -54,6 +54,19 @@ private final class FakeInventory: MenuBarInventoryProviding {
         pidReads.append(pid)
         completion(itemsByPID[pid] ?? [])
     }
+
+    // Every read of several processes at once, each pid sorted; its pids are in `pidReads` too.
+    var pidBatches: [[pid_t]] = []
+
+    func snapshot(pids: [pid_t], completion: @escaping ([pid_t: [MenuBarInventoryItem]]) -> Void) {
+        pidBatches.append(pids.sorted())
+        var found: [pid_t: [MenuBarInventoryItem]] = [:]
+        for pid in pids.sorted() {
+            pidReads.append(pid)
+            found[pid] = itemsByPID[pid] ?? []
+        }
+        completion(found)
+    }
 }
 
 private final class FakeAssertion: NativeVisibilityAssertion {
@@ -4857,6 +4870,7 @@ final class LaunchedAppDiscoveryTests: XCTestCase {
     private var table: InMemorySectionMemory!
     private var time: ManualTime!
     private var launchReads: [(layout: MenuBarLayout, inventory: [MenuBarInventoryItem])] = []
+    private var newlyHidden: [String] = []
 
     override func setUp() {
         super.setUp()
@@ -4868,20 +4882,24 @@ final class LaunchedAppDiscoveryTests: XCTestCase {
         table = InMemorySectionMemory()
         time = ManualTime()
         launchReads = []
+        newlyHidden = []
     }
 
     // Pinned sections with an always-hidden app: collapsed once, then expanded, so
     // the restriction stays held and a collapse never reads the bar again.
-    private func heldEngine() -> NativeVisibilityEngine {
+    // `newAppSection`: the Settings default for new icons (Show It by default).
+    private func heldEngine(newAppSection: MenuBarSection = PinnedSectionResolver.newAppSection) -> NativeVisibilityEngine {
         table.sections = ["com.always": .alwaysHidden]
         let items = self.items!
         let engine = NativeVisibilityEngine(items: items, inventory: inventory, visibility: visibility, clock: FakeClock(),
                                             ownBundleIdentifier: own,
                                             itemFrame: { $0 === items.toggleItem ? separator : alwaysHiddenSeparator },
                                             displays: { [mainDisplay] }, isLTR: { true },
-                                            sectionMemory: observed, pinnedSections: table, pinsSections: { true })
+                                            sectionMemory: observed, pinnedSections: table, pinsSections: { true },
+                                            newAppSection: { newAppSection })
         engine.scheduleLaunchRead = { [unowned self] in time.after($0, $1) }
         engine.onLaunchRead = { [unowned self] layout, inventory in launchReads.append((layout, inventory)) }
+        engine.onNewAppHidden = { [unowned self] in newlyHidden.append($0) }
         engine.updateAlwaysHiddenSection(enabled: true, separatorHidden: true)
         engine.collapse { _ in }
         visibility.succeed(visibility.requests.count - 1)
@@ -4903,18 +4921,19 @@ final class LaunchedAppDiscoveryTests: XCTestCase {
         visibility.succeed(visibility.requests.count - 1)
         XCTAssertEqual(visibility.requests.last?.bundles, [own, "com.hidden", "com.new", "com.visible"], "allowed at once")
 
-        time.advance(to: 1)
-        XCTAssertEqual(inventory.pidReads, [4242], "first read, one second after the start")
+        time.advance(to: 2)
+        XCTAssertEqual(inventory.pidReads, [4242], "first read, two seconds after the start")
         XCTAssertNil(table.sections["com.new"], "nothing listed yet")
 
         // macOS puts a new icon far left; it must not count as the user's choice.
         inventory.itemsByPID[4242] = [item("com.new", x: 1100)]
-        time.advance(to: 3)
-        XCTAssertEqual(inventory.pidReads, [4242, 4242], "retried three seconds after the start")
+        time.advance(to: 4)
+        XCTAssertEqual(inventory.pidReads, [4242, 4242], "retried two seconds later")
         XCTAssertEqual(table.sections["com.new"], .visible)
         XCTAssertEqual(launchReads.count, 1)
         XCTAssertEqual(launchReads.first?.layout.sections, ["com.new": .visible])
         XCTAssertEqual(launchReads.first?.inventory.map(\.bundleIdentifier), ["com.new"])
+        XCTAssertTrue(newlyHidden.isEmpty, "Show It hides nothing")
         wait(for: [posted], timeout: 0)
 
         time.advance(to: 30)
@@ -4923,17 +4942,77 @@ final class LaunchedAppDiscoveryTests: XCTestCase {
     }
 
     // Given a launched app that never lists an item
-    // When every read (up to 450 s after the start) comes back empty
+    // When every read (every 2 s for a minute, then every 6 s, up to 450 s after the start) comes back empty
     // Then it stops there
     func testTheReadsAreBounded() {
         let engine = heldEngine()
         engine.applicationLaunched("com.new", pid: 4242, bundleURL: appURL)
         visibility.succeed(visibility.requests.count - 1)
+        time.advance(to: 60)
+        let early = Int(NativeVisibilityEngine.launchReadFastPeriod / NativeVisibilityEngine.launchReadInterval)
+        XCTAssertEqual(inventory.pidReads.count, early, "every two seconds in the first minute")
+        time.advance(to: NativeVisibilityEngine.launchReadLimit)
+        let late = Int((NativeVisibilityEngine.launchReadLimit - NativeVisibilityEngine.launchReadFastPeriod)
+            / NativeVisibilityEngine.launchReadLateInterval)
+        XCTAssertEqual(inventory.pidReads.count, early + late, "then every six seconds")
         time.advance(to: 900)
-        XCTAssertEqual(inventory.pidReads.count, NativeVisibilityEngine.launchReadWaits.count)
-        XCTAssertEqual(NativeVisibilityEngine.launchReadWaits.reduce(0, +), 450)
+        XCTAssertEqual(inventory.pidReads.count, early + late, "none after 450 s")
+        XCTAssertEqual(NativeVisibilityEngine.launchReadLimit, 450)
         XCTAssertTrue(launchReads.isEmpty)
         XCTAssertNil(table.sections["com.new"])
+    }
+
+    // Given a collapsed bar that holds a restriction and Hide It as the default for new icons
+    // When an app that has no pinned section starts and a read finds its icon
+    // Then it is pinned Hidden, reported as a new hidden icon, and the restriction no longer allows it
+    func testHideItHidesALaunchedAppOnceItsIconIsFound() {
+        let engine = heldEngine(newAppSection: .hidden)
+        engine.collapse { _ in }
+        visibility.succeed(visibility.requests.count - 1)
+
+        engine.applicationLaunched("com.new", pid: 4242, bundleURL: appURL)
+        visibility.succeed(visibility.requests.count - 1)
+        XCTAssertTrue(visibility.requests.last?.bundles.contains("com.new") ?? false,
+                      "shown until its icon is found, so an app without one is never in the way")
+
+        inventory.itemsByPID[4242] = [item("com.new", x: 1100)]
+        time.advance(to: 2)
+        XCTAssertEqual(table.sections["com.new"], .hidden)
+        XCTAssertEqual(newlyHidden, ["com.new"])
+        visibility.succeed(visibility.requests.count - 1)
+        XCTAssertEqual(visibility.requests.last?.bundles.contains("com.new"), false, "hidden at once")
+
+        // A relaunch is no new icon: the table knows it now.
+        engine.applicationTerminated("com.new")
+        engine.applicationLaunched("com.new", pid: 4343, bundleURL: appURL)
+        time.advance(to: 30)
+        XCTAssertEqual(newlyHidden, ["com.new"])
+    }
+
+    // Given several apps that start together
+    // When they are waited for
+    // Then each tick reads them all at once, and each one leaves the read once found
+    func testAppsThatStartTogetherAreReadTogether() {
+        let engine = heldEngine(newAppSection: .hidden)
+        engine.applicationLaunched("com.a", pid: 11, bundleURL: URL(fileURLWithPath: "/Applications/A.app"))
+        engine.applicationLaunched("com.b", pid: 12, bundleURL: URL(fileURLWithPath: "/Applications/B.app"))
+        settleSwaps()
+        inventory.itemsByPID[11] = [item("com.a", x: 1100)]
+        time.advance(to: 2)
+        XCTAssertEqual(inventory.pidBatches, [[11, 12]], "one read for both")
+        XCTAssertEqual(newlyHidden, ["com.a"])
+        settleSwaps()
+        time.advance(to: 4)
+        XCTAssertEqual(inventory.pidBatches, [[11, 12], [12]], "the one found is not read again")
+    }
+
+    // Lands every swap, also the ones a landing swap asks for.
+    private func settleSwaps() {
+        var landed = -1
+        while visibility.requests.count - 1 > landed {
+            landed = visibility.requests.count - 1
+            visibility.succeed(landed)
+        }
     }
 
     // Given an app that puts its icon up 80 s after it started (it signs in first)
@@ -5018,7 +5097,7 @@ final class LaunchedAppDiscoveryTests: XCTestCase {
         engine.applicationLaunched("com.new", pid: 4242, bundleURL: appURL)
         visibility.succeed(visibility.requests.count - 1)
         inventory.itemsByPID[4242] = [item("com.new", x: 1100)]
-        time.advance(to: 1)
+        time.advance(to: 2)
         XCTAssertEqual(inventory.pidReads, [4242])
         XCTAssertEqual(launchReads.first?.layout.sections, ["com.new": .visible], "recorded, still shown")
         XCTAssertTrue(visibility.requests.last?.bundles.contains("com.new") ?? false, "the swap that follows keeps it allowed")

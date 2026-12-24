@@ -86,6 +86,52 @@ final class AccessibilityMenuBarInventory: MenuBarInventoryProviding {
         }
     }
 
+    // The apps that just started, read together: one walk of MenuBarAgent, which
+    // finds an allowed app's items also while the menu bar is auto-hidden (the
+    // app's own AXExtrasMenuBar is empty then, measured on 27.2). Only an app
+    // run from outside an Applications folder, which macOS hides although it is
+    // allowed (#521), so MenuBarAgent never lists it, is also read on its own:
+    // an app that starts a dozen helpers would otherwise cost a dozen reads,
+    // some of them timeouts, on every tick.
+    func snapshot(pids: [pid_t], completion: @escaping ([pid_t: [MenuBarInventoryItem]]) -> Void) {
+        let apps: [App] = pids.compactMap { pid in
+            guard let running = NSRunningApplication(processIdentifier: pid), !running.isTerminated,
+                  Self.mayOwnStatusItems(bundleURL: running.bundleURL, bundleIdentifier: running.bundleIdentifier) else { return nil }
+            return (pid: pid, bundleIdentifier: running.bundleIdentifier, name: running.localizedName,
+                    runsOutsideApplicationsFolder: Self.runsOutsideApplicationsFolder(running.bundleURL))
+        }
+        guard !apps.isEmpty else { return completion([:]) }
+        DispatchQueue.global(qos: .utility).async {
+            let drawn = MenuBarAgentItems.read(owners: Set(apps.map(\.pid)))
+            var found: [pid_t: [MenuBarInventoryItem]] = [:]
+            for app in apps {
+                if let frames = drawn[app.pid], !frames.isEmpty {
+                    found[app.pid] = frames.map {
+                        MenuBarInventoryItem(bundleIdentifier: app.bundleIdentifier, frame: $0, ownerName: app.name,
+                                             runsOutsideApplicationsFolder: app.runsOutsideApplicationsFolder)
+                    }
+                    continue
+                }
+                guard app.runsOutsideApplicationsFolder else {
+                    found[app.pid] = []
+                    continue
+                }
+                switch Self.read(app, timeout: Self.messagingTimeout) {
+                case .items(let read):
+                    found[app.pid] = read
+                case .timedOut:
+                    found[app.pid] = []
+                case .refused:
+                    found[app.pid] = app.bundleIdentifier.map {
+                        [MenuBarInventoryItem(bundleIdentifier: $0, frame: .zero, isUnreadable: true, ownerName: app.name,
+                                              runsOutsideApplicationsFolder: app.runsOutsideApplicationsFolder)]
+                    } ?? []
+                }
+            }
+            DispatchQueue.main.async { completion(found) }
+        }
+    }
+
     // Whether a process's status items are in Accessibility right now. Read off
     // the main thread, so asking about Hidden Bar itself cannot wait on itself.
     // nil when the process did not answer.
@@ -259,5 +305,68 @@ final class AccessibilityMenuBarInventory: MenuBarInventoryProviding {
         AXValueGetValue(positionValue as! AXValue, .cgPoint, &position)
         AXValueGetValue(sizeValue as! AXValue, .cgSize, &size)
         return CGRect(origin: position, size: size)
+    }
+}
+
+// The status items MenuBarAgent draws, by owning process. macOS 27 draws every
+// app's item itself, in one window per display and Space, and lists them while
+// the menu bar is auto-hidden too. Only the apps the held restriction shows
+// have an item there: an app it hides has none, also while the bar is on
+// screen (measured on 27.2). Frames are Accessibility frames (top-left origin,
+// global). A walk takes about 15 ms (ten windows, 110 items, measured).
+enum MenuBarAgentItems {
+    static let bundleIdentifier = "com.apple.MenuBarAgent"
+    // MenuBarAgent can stall while it relays out; every element gets this
+    // short timeout instead of the multi-second default.
+    static let messagingTimeout: Float = 0.5
+
+    // `owners`: the processes to report, nil for every one. `everyBar` false
+    // keeps each owner's items from the first window that lists it, which is
+    // enough to know an app has an icon; true keeps one copy per distinct frame
+    // (one per display), for drawing over them. Walks Accessibility
+    // synchronously: call it off the main thread.
+    static func read(owners: Set<pid_t>? = nil, everyBar: Bool = false) -> [pid_t: [CGRect]] {
+        guard let agent = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first else { return [:] }
+        let app = AXUIElementCreateApplication(agent.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
+        var found: [pid_t: [CGRect]] = [:]
+        for window in children(of: app, attribute: kAXWindowsAttribute) {
+            var bar: [pid_t: [CGRect]] = [:]
+            for item in children(of: window, attribute: kAXChildrenAttribute) {
+                guard let pid = owner(of: item), owners?.contains(pid) ?? true,
+                      everyBar || found[pid] == nil,
+                      let frame = AccessibilityMenuBarInventory.frame(of: item),
+                      frame.width > 0, frame.height > 0 else { continue }
+                bar[pid, default: []].append(frame)
+            }
+            for (pid, frames) in bar {
+                let kept = found[pid] ?? []
+                found[pid] = kept + frames.filter { !kept.contains($0) }
+            }
+            if !everyBar, let owners, owners.isSubset(of: Set(found.keys)) { break }
+        }
+        return found
+    }
+
+    private static func children(of element: AXUIElement, attribute: String) -> [AXUIElement] {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
+              let children = value as? [AXUIElement] else { return [] }
+        children.forEach { AXUIElementSetMessagingTimeout($0, messagingTimeout) }
+        return children
+    }
+
+    // An app's item holds the owning app as a remote AXApplication child;
+    // macOS's own extras hold a hosting view instead and have no owner here.
+    private static func owner(of item: AXUIElement) -> pid_t? {
+        for child in children(of: item, attribute: kAXChildrenAttribute) {
+            var role: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(child, kAXRoleAttribute as CFString, &role) == .success,
+                  role as? String == kAXApplicationRole as String else { continue }
+            var pid: pid_t = 0
+            guard AXUIElementGetPid(child, &pid) == .success, pid > 0 else { continue }
+            return pid
+        }
+        return nil
     }
 }

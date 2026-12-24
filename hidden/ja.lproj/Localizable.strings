@@ -325,3 +325,4 @@
 "This replaces the settings you have now with the ones the App Store version saved." = "現在の設定は、App Store 版が保存した設定に置き換えられます。";
 "Restore" = "復元";
 "Settings restored: %d" = "復元した設定: %d";
+"New icons hidden: %d" = "非表示にした新しいアイコン：%d 個";

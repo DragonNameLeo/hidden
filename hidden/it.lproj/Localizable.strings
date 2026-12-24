@@ -328,3 +328,4 @@ Passi per mostrare le icone sempre nascoste:
 "This replaces the settings you have now with the ones the App Store version saved." = "Le impostazioni attuali verranno sostituite da quelle salvate dalla versione dell’App Store.";
 "Restore" = "Ripristina";
 "Settings restored: %d" = "Impostazioni ripristinate: %d";
+"New icons hidden: %d" = "Nuove icone nascoste: %d";

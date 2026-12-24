@@ -325,3 +325,4 @@ Steps to view always hidden icons:
 "This replaces the settings you have now with the ones the App Store version saved." = "This replaces the settings you have now with the ones the App Store version saved.";
 "Restore" = "Restore";
 "Settings restored: %d" = "Settings restored: %d";
+"New icons hidden: %d" = "New icons hidden: %d";

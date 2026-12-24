@@ -326,3 +326,4 @@ Các bước xem biểu tượng luôn ẩn:
 "This replaces the settings you have now with the ones the App Store version saved." = "Thao tác này thay cài đặt hiện tại của bạn bằng các cài đặt mà phiên bản App Store đã lưu.";
 "Restore" = "Khôi phục";
 "Settings restored: %d" = "Đã khôi phục cài đặt: %d";
+"New icons hidden: %d" = "Biểu tượng mới đã ẩn: %d";

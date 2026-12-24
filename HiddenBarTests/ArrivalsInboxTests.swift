@@ -277,4 +277,45 @@ final class ArrivalsInboxTests: XCTestCase {
         XCTAssertEqual(NewAppDefault.hide.section, .hidden)
         XCTAssertNil(NewAppDefault(rawValue: 7))
     }
+
+    // MARK: new hidden icons
+
+    // Given two apps Hide It hid, one of them added twice
+    // When the user sees one in an expand and the bar collapses
+    // Then only the other one still counts
+    func test_newHiddenIconsCountUntilSeenAndCollapsed() {
+        var state = NewHiddenIconsState()
+        XCTAssertTrue(state.add("com.a"))
+        XCTAssertTrue(state.add("com.b"))
+        XCTAssertFalse(state.add("com.a"), "an app counts once")
+        XCTAssertEqual(state.bundles, ["com.a", "com.b"])
+
+        XCTAssertFalse(state.barCollapsed(), "a collapse with nothing seen changes nothing")
+        state.markSeen(["com.a", "com.unknown"])
+        XCTAssertEqual(state.seen, ["com.a"], "only counted apps can be seen")
+        XCTAssertEqual(state.bundles, ["com.a", "com.b"], "seen apps count until the bar collapses")
+        XCTAssertTrue(state.barCollapsed())
+        XCTAssertEqual(state.bundles, ["com.b"])
+        XCTAssertTrue(state.seen.isEmpty)
+    }
+
+    // Given counted apps
+    // When one quits or is moved to Visible
+    // Then it no longer counts, nor stays seen
+    func test_newHiddenIconsPrune() {
+        var state = NewHiddenIconsState()
+        state.add("com.a")
+        state.add("com.b")
+        state.markSeen(["com.a"])
+        XCTAssertFalse(state.prune(keeping: { _ in true }))
+        XCTAssertTrue(state.prune(keeping: { $0 == "com.b" }))
+        XCTAssertEqual(state.bundles, ["com.b"])
+        XCTAssertTrue(state.seen.isEmpty)
+    }
+
+    func test_newHiddenIconsBadgeText() {
+        XCTAssertEqual(NewHiddenIconsState.badgeText(count: 1), "1")
+        XCTAssertEqual(NewHiddenIconsState.badgeText(count: 9), "9")
+        XCTAssertEqual(NewHiddenIconsState.badgeText(count: 10), "9+")
+    }
 }

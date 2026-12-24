@@ -326,3 +326,4 @@ Zum Anzeigen der permanent ausgeblendeten Symbole:
 "This replaces the settings you have now with the ones the App Store version saved." = "Dadurch werden deine aktuellen Einstellungen durch die ersetzt, die die App-Store-Version gespeichert hat.";
 "Restore" = "Wiederherstellen";
 "Settings restored: %d" = "Einstellungen wiederhergestellt: %d";
+"New icons hidden: %d" = "Ausgeblendete neue Symbole: %d";

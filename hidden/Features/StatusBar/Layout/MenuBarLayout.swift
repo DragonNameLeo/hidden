@@ -95,11 +95,30 @@ protocol MenuBarInventoryProviding: AnyObject {
     // fresh frames even while other apps are hidden, which is what the read of
     // an app that just started relies on (#618).
     func snapshot(pid: pid_t, completion: @escaping ([MenuBarInventoryItem]) -> Void)
+    // The same for several processes at once, by pid, delivered on the main
+    // queue: the apps that started and have not shown an icon yet are read
+    // together. The live inventory asks MenuBarAgent first, which lists every
+    // item the restriction shows also while the menu bar is auto-hidden.
+    func snapshot(pids: [pid_t], completion: @escaping ([pid_t: [MenuBarInventoryItem]]) -> Void)
 }
 
 extension MenuBarInventoryProviding {
     var menuBarWasHiddenAtLastSnapshot: Bool { return false }
     func snapshot(pid: pid_t, completion: @escaping ([MenuBarInventoryItem]) -> Void) { completion([]) }
+
+    // One read per process, in turn.
+    func snapshot(pids: [pid_t], completion: @escaping ([pid_t: [MenuBarInventoryItem]]) -> Void) {
+        guard !pids.isEmpty else { return completion([:]) }
+        var found: [pid_t: [MenuBarInventoryItem]] = [:]
+        var left = pids.count
+        for pid in pids {
+            snapshot(pid: pid) { items in
+                found[pid] = items
+                left -= 1
+                if left == 0 { completion(found) }
+            }
+        }
+    }
 }
 
 // A read lists no app's item although macOS's own extras are there: what a read
@@ -189,7 +208,8 @@ final class UserDefaultsDragLocks {
 }
 
 enum PinnedSectionResolver {
-    // Where an app that starts with no pinned section goes.
+    // Where an app that starts with no pinned section goes, unless the caller
+    // passes the Settings default ("When an app adds a new icon": Hide It).
     static let newAppSection: MenuBarSection = .visible
 
     // Turns one read of the bar into the sections to apply, and edits the table
@@ -213,6 +233,7 @@ enum PinnedSectionResolver {
                         launchedSinceRead: Set<String>,
                         ignoringDrags: Set<String> = [],
                         knowsAlwaysHidden: Bool = true,
+                        newAppSection: MenuBarSection = PinnedSectionResolver.newAppSection,
                         observed: inout [String: MenuBarSection],
                         table: inout [String: MenuBarSection]) -> [String: MenuBarSection] {
         var resolved: [String: MenuBarSection] = [:]

@@ -44,7 +44,12 @@ enum MenuBarEngineFactory {
                                                 pinsSections: { Preferences.pinnedSectionsEnabled },
                                                 ignoredDrags: { UserDefaultsDragLocks().bundles },
                                                 agentLaunches: agentLaunches,
-                                                rearrange: CommandDragWatcher())
+                                                rearrange: CommandDragWatcher(),
+                                                newAppSection: {
+                                                    Preferences.newAppDefaultSection.section ?? PinnedSectionResolver.newAppSection
+                                                })
+            // Hide It hid an app's first icon: the arrow counts it in red.
+            engine.onNewAppHidden = { NewHiddenIcons.shared.add($0) }
             let catalog = MenuBarItemCatalog.shared
             engine.onUnrestrictedRead = { layout, inventory in
                 ArrivalsController.shared.noteInventory(inventory)
