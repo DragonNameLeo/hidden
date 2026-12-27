@@ -89,11 +89,11 @@ Developer ID signed `Debug-Direct` builds of `origin/develop` (`be39853`, CDHash
 
 Screenshots (before, then after in light and dark appearance):
 
-![before: palette overlaps menu bar under auto-hide (light)](menubar-popup-overlap-flicker/before-palette-autohide-light.png)
-![after: palette sits cleanly below menu bar under auto-hide (light)](menubar-popup-overlap-flicker/after-palette-autohide-light.png)
-![after: palette sits cleanly below menu bar under auto-hide (dark)](menubar-popup-overlap-flicker/after-palette-autohide-dark.png)
-![after: arrow notice opens settled below arrow (light)](menubar-popup-overlap-flicker/after-nohide-notice-light.png)
-![after: arrow notice opens settled below arrow (dark)](menubar-popup-overlap-flicker/after-nohide-notice-dark.png)
+![before: palette overlaps menu bar under auto-hide (light)](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/menubar-popup-overlap-flicker/before-palette-autohide-light.png?raw=true)
+![after: palette sits cleanly below menu bar under auto-hide (light)](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/menubar-popup-overlap-flicker/after-palette-autohide-light.png?raw=true)
+![after: palette sits cleanly below menu bar under auto-hide (dark)](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/menubar-popup-overlap-flicker/after-palette-autohide-dark.png?raw=true)
+![after: arrow notice opens settled below arrow (light)](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/menubar-popup-overlap-flicker/after-nohide-notice-light.png?raw=true)
+![after: arrow notice opens settled below arrow (dark)](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/menubar-popup-overlap-flicker/after-nohide-notice-dark.png?raw=true)
 
 After testing, the previous guest app copy was restored and `hb-macos2721` was stopped cleanly (`lume ls` confirmed `stopped`).
 

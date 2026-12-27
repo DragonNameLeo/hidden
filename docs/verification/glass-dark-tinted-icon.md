@@ -73,10 +73,10 @@ Verdict: RED, as expected
 
 | Style | Control (`v1.14.0`, flat PNG) | PR build (`AppIcon.icon`) |
 |---|---|---|
-| Default | ![control default](glass-dark-tinted-icon/control-default.png) | ![after default](glass-dark-tinted-icon/after-default.png) |
-| Dark | ![control dark](glass-dark-tinted-icon/control-dark.png) | ![after dark](glass-dark-tinted-icon/after-dark.png) |
-| Clear (glass) | ![control clear](glass-dark-tinted-icon/control-clear.png) | ![after clear](glass-dark-tinted-icon/after-clear.png) |
-| Tinted | ![control tinted](glass-dark-tinted-icon/control-tinted.png) | ![after tinted](glass-dark-tinted-icon/after-tinted.png) |
+| Default | ![control default](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/control-default.png?raw=true) | ![after default](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/after-default.png?raw=true) |
+| Dark | ![control dark](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/control-dark.png?raw=true) | ![after dark](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/after-dark.png?raw=true) |
+| Clear (glass) | ![control clear](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/control-clear.png?raw=true) | ![after clear](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/after-clear.png?raw=true) |
+| Tinted | ![control tinted](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/control-tinted.png?raw=true) | ![after tinted](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/glass-dark-tinted-icon/after-tinted.png?raw=true) |
 
 In `control-dark.png`, macOS leaves `v1.14.0` white while surrounding Apple icons turn dark; in `control-clear.png` and `control-tinted.png`, macOS falls back to flat inversion/tinting. In `after-*.png`, all four styles render native layered glass matching neighboring Apple icons.
 

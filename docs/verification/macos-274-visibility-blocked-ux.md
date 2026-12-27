@@ -83,9 +83,9 @@ Verdict: PASS
 
 Screenshots (before, then after):
 
-![before: v1.13.4 stays green](macos-274-visibility-blocked-ux/v1.13.4-silent-failure.png)
-![after: Settings card](macos-274-visibility-blocked-ux/pr-settings-warning.png)
-![after: arrow notice](macos-274-visibility-blocked-ux/pr-arrow-notice.png)
+![before: v1.13.4 stays green](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/macos-274-visibility-blocked-ux/v1.13.4-silent-failure.png?raw=true)
+![after: Settings card](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/macos-274-visibility-blocked-ux/pr-settings-warning.png?raw=true)
+![after: arrow notice](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/macos-274-visibility-blocked-ux/pr-arrow-notice.png?raw=true)
 
 ## Not proven here
 

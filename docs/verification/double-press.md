@@ -151,8 +151,8 @@ Drawn with the Debug-Direct `-settingsSnapshotDir` hook from `de6f3ad`, launched
 
 | | Light | Dark |
 |---|---|---|
-| English | ![General, English, light](double-press/general-light.png) | ![General, English, dark](double-press/general-dark.png) |
-| Japanese | ![General, Japanese, light](double-press/general-ja-light.png) | ![General, Japanese, dark](double-press/general-ja-dark.png) |
+| English | ![General, English, light](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/double-press/general-light.png?raw=true) | ![General, English, dark](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/double-press/general-dark.png?raw=true) |
+| Japanese | ![General, Japanese, light](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/double-press/general-ja-light.png?raw=true) | ![General, Japanese, dark](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/double-press/general-ja-dark.png?raw=true) |
 
 ## Not proven
 

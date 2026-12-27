@@ -6,7 +6,7 @@ MacBook Pro 14-inch (notch from x = 663 to 848), macOS 26.6.2, one external disp
 
 | Before (`develop`) | After, dark | After, light | After, German |
 |---|---|---|---|
-| ![before](before-dark.png) | ![after dark](after-dark.png) | ![after light](after-light.png) | ![after German](after-german.png) |
+| ![before](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/notch-items-list/before-dark.png?raw=true) | ![after dark](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/notch-items-list/after-dark.png?raw=true) | ![after light](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/notch-items-list/after-light.png?raw=true) | ![after German](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/notch-items-list/after-german.png?raw=true) |
 
 The four images are the menu `NotchOverflowController.buildOverflowMenu` builds for the same four example extras, two left of the boundary and two right of it. They were rendered from the controller with injected extras, not from a live menu bar, so that no real app names appear.
 
