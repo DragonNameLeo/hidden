@@ -37,7 +37,7 @@ Once per clone: `bash scripts/doctor.sh --fix` turns on git hooks (BLD-07), and 
 
 ## CI, skills, docs, and lessons
 
-- `.github/workflows/repokit.yml` runs `pr-checks` on `pull_request_target` (CI-01) using base scripts only. `.github/workflows/ci.yml` runs both schemes on GitHub-hosted runners only (CI-03, CI-09).
+- `.github/workflows/repokit.yml` runs `pr-checks` on `pull_request_target` (CI-01) with the settings of the base branch; no file of the pull request runs. `.github/workflows/ci.yml` runs both schemes on GitHub-hosted runners only (CI-03, CI-09).
 - Every script and workflow needs an owner in `docs/team/OWNERS.md` (`bash scripts/check-owners.sh`, CI-05).
 - Skills, local: `ship-pr`, `write-proof`, `ui-change`, `repokit-adopt`, `repokit-check` (BLD-05).
 - Lessons: local `.claude/memory/MEMORY.md` via `scripts/agent-lessons.sh` (BLD-04). Docs: `docs/SYSTEM-DESIGN.md` (DSN-01), `docs/ARCHITECTURE.md`, `docs/product/design/guideline.md` (DSN-02), `docs/team/release.md` (REL-04), `docs/RUNBOOK.md`.

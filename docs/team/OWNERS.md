@@ -87,4 +87,4 @@
 | `.github/workflows/ci.yml` | Build and test both Xcode schemes (Direct and App Store) on GitHub-hosted runners | @tieubao | |
 | `.github/workflows/pr-proof.yml` | Run `scripts/pr-proof-check.sh` on pull requests targeting `develop` | @tieubao | |
 | `.github/workflows/repokit-docs.yml` | Reconcile roadmap rows with issue state and run doc precheck on schedule or dispatch | @tieubao | |
-| `.github/workflows/repokit.yml` | Run base-branch `pr-checks` (plus compat `pr-shape`), doc gate, owners, secret, and private-data scans on `pull_request_target` | @tieubao | |
+| `.github/workflows/repokit.yml` | Judge each pull request on `pull_request_target` with the settings of the base branch: shape, doc gate, owners, secrets, and private data | @tieubao | |

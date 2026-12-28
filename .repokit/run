@@ -1,0 +1,99 @@
+#!/bin/sh
+# Finds the Repokit engine and hands over. The one Repokit file with logic in this repo.
+#   .repokit/run --or-stop|--or-pass <verb> [args]
+# No engine: --or-stop ends with 2 (a guard), --or-pass says so and ends with 0, but a
+# push still stops when it goes to the default branch or when the repo has no CI.
+# Nobody edits this file: repokit sync --thin writes it, with the exact version it starts.
+set -u
+miss=$1
+shift
+version=0.24.0
+# That program reads kit.toml of this repo, and starts the version that the repo follows.
+# When none of them may run, it starts this file again and says why.
+none=${REPOKIT_NO_ENGINE-}
+unset REPOKIT_NO_ENGINE
+export REPOKIT_RUN="$0" REPOKIT_STARTED=''
+case "$(uname -s)_$(uname -m)" in
+Darwin_arm64) os=darwin_arm64 sum=sha256:025132b1ad39845dac5df805f7dc9c7eb59182946c37c6a3b0cdf5bc4dc29a06 ;;
+Darwin_x86_64) os=darwin_amd64 sum=sha256:f22fd046675d419b04101b57861786d9d9ca443061798d4b66e0d161525d3e12 ;;
+Linux_x86_64) os=linux_amd64 sum=sha256:9d853087d159e3cf0b9e2aad44f75e609fc4aa4358c00f262d5f773d0fa8399e ;;
+Linux_aarch64 | Linux_arm64) os=linux_arm64 sum=sha256:0eb9742b233a53b0df121de56f911bfc9e5265eb4084c8c4f6e4146340733dc5 ;;
+*) os='' sum=none ;;
+esac
+all=" $* "
+dir=${REPOKIT_CACHE:-${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/repokit}/$version
+bin=$dir/repokit-${sum#sha256:}
+known() { # the file has the checksum above
+    [ -z "$none" ] && [ -f "$1" ] || return 1
+    if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum <"$1"); else got=$(shasum -a 256 <"$1"); fi
+    [ "sha256:${got%% *}" = "$sum" ]
+}
+fetch() { # download, compare, and only then give it its name
+    [ -z "$none" ] && [ -n "$os" ] && [ ! -d "$bin" ] && mkdir -p "$dir" 2>/dev/null && tmp=$(mktemp "$dir/new.XXXXXX" 2>/dev/null) || return 1
+    REPOKIT_STARTED=$(date +%s) # what is left of a minute is for the version of the channel
+    url=https://github.com/consolelabs/releases/releases/download/repokit-v$version/repokit_${version}_$os.tar.gz
+    # 50 seconds: an agent that waits 60 for its guard lets the command through after that.
+    # No retry: ~/.curlrc may ask for some, and each one starts the 50 seconds again.
+    curl -fsSL --retry 0 --connect-timeout 3 --max-time 50 --url "${REPOKIT_MIRROR:-$url}" 2>/dev/null | tar -xzOf - repokit >"$tmp" 2>/dev/null
+    if known "$tmp" && chmod 755 "$tmp" && mv -f "$tmp" "$bin"; then return 0; fi
+    rm -f "$tmp"
+    return 1
+}
+# Antigravity reads every exit but 0 as a yes, so the no of its guard is one line of JSON.
+strict=''
+case "${1-} ${2-}" in 'agent guard' | 'agent-guard '* | 'script '*agent-guard.sh)
+    case "$all" in *' --agent antigravity '* | *' --agent=antigravity '*) strict=yes ;; esac ;;
+esac
+deny() {
+    echo "{\"decision\":\"deny\",\"reason\":\"repokit: $1, so nothing was checked\"}"
+    exit 0
+}
+for old in "$dir"/new.*; do # a download that was killed, over a day ago
+    [ ! -f "$old" ] || find "$old" -mmin +1440 -exec rm -f {} \; 2>/dev/null
+done
+if { known "$bin" || fetch; } && [ -x "$bin" ]; then
+    [ -n "$strict" ] || exec "$bin" engine start "$miss" -- "$@"
+    # No exec: when the program breaks, somebody must still say no.
+    out=$("$bin" engine start "$miss" -- "$@") && [ -n "$out" ] || deny 'the guard broke'
+    printf '%s\n' "$out"
+    exit 0
+fi
+stop() {
+    [ -n "$none" ] || set -- "$1. Fix: go online and run .repokit/run --or-stop version" # none has its own
+    echo "repokit: stopped: $1" >&2
+    [ -z "$strict" ] || deny 'no engine'
+    exit 2
+}
+[ -z "${GITHUB_ACTIONS-}" ] || echo 'Repokit could not start. This is not about your change.' >&2
+echo "repokit: no engine: ${none:-$version is not on this machine, and no copy with the right checksum could be downloaded}." >&2
+[ "$miss" = --or-pass ] || stop "nothing was checked"
+root=${0%/*}/..
+later=' The checks of the pull request still run.'
+if grep -qsE "^[[:space:]]*([^#[:space:]].*[^a-z_-])?[\"']?(ci|mode)[\"']?[[:space:]]*=[[:space:]]*[\"']+local[\"']" "$root/kit.toml" "$root/repokit.toml"; then later=; fi
+hook='' refs=''
+[ "${1-}" != hook ] || hook=$2
+if [ "$hook" = pre-push ]; then
+    [ -n "$later" ] || stop 'this repo has no CI, so nothing else would check this push'
+    refs=$(cat)
+    # A clone that does not know its default branch takes trunk for one too.
+    main=$(git symbolic-ref --short -q refs/remotes/origin/HEAD) || main=origin/trunk
+    while read -r _ _ ref _; do
+        case "$ref" in refs/heads/main | refs/heads/master | "refs/heads/${main#origin/}") stop "a push to ${ref#refs/heads/} needs the checks" ;; esac
+    done <<REFS
+$refs
+REFS
+fi
+echo "repokit: NOT CHECKED: ${1-} ${2-}.$later" >&2
+case "$all" in *--agent[\ =]gemini* | *--agent[\ =]antigravity*) echo '{}' ;; esac
+if [ -n "$hook" ] && [ "${REPOKIT_HOOK_CHAIN:-0}" != 1 ]; then # another tool's hook that doctor --fix chained must still run
+    shift 2
+    old=$(git config --local --get repokit.chainedHooksPath)
+    case "$old" in [~]/*) old=$HOME/${old#??} ;; esac
+    if [ -n "$old" ] && [ -x "$old/$hook" ] && ! [ "$old/$hook" -ef "$root/.githooks/$hook" ]; then
+        export REPOKIT_HOOK_CHAIN=1
+        [ "$hook" = pre-push ] || exec "$old/$hook" "$@"
+        printf '%s\n' "$refs" | "$old/$hook" "$@"
+        exit
+    fi
+fi
+exit 0

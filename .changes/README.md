@@ -20,7 +20,7 @@ git checkout "$(git merge-base origin/main HEAD)" -- CHANGELOG.md
 
 Never restore the newer `origin/main` copy: it still differs from the merge base, so `pr-shape` counts it as an edit.
 
-`pr-shape` (check 7, REL-01 and REL-02) refuses a direct `CHANGELOG.md` edit on a non-release PR and an untagged line in a fragment.
+`pr-shape` (check 7, note-each-change and build-release-notes) refuses a direct `CHANGELOG.md` edit on a non-release PR and an untagged line in a fragment.
 
 ## At release time
 

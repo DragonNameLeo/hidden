@@ -8,7 +8,7 @@ This file is shared with sibling devkits (`devkit`) and doubles as the verificat
 
 - Write `docs/verification/<slug>.md`. The slug is the branch name without the type, for example `login-timeout`.
 - One file per PR, so two PRs never conflict on a proof. Do not edit another PR's file: proofs are dated evidence.
-- A change to any file that is not documentation needs one (VER-02). CI job `pr-checks` fails the PR without it.
+- A change to any file that is not documentation needs one (prove-each-change). CI job `pr-checks` fails the PR without it.
 - This README is never a proof. Editing it does not count.
 - Keep no hand-edited index or proof counts in `docs/verification/` (`INDEX.md`, `index.md`, `MATERIAL-INDEX.md`). Generate an index on demand with `bash scripts/proof-index.sh` instead; `pr-shape` refuses hand-edited proof index files unless the PR body carries `proof-index-ok: <reason, 10+ characters>`.
 - A change with no behavior effect (a comment, a rename, formatting) puts one line in the PR body: `no-proof: <reason, 10+ characters>`. CI prints the reason and skips the proof check.
@@ -51,7 +51,7 @@ A missing part fails `pr-shape`, and the message names it. A file that has the l
 
 ## The negative control
 
-A green run alone proves little: a test that cannot fail proves nothing. Show that the test goes red when the change is broken (VER-03).
+A green run alone proves little: a test that cannot fail proves nothing. Show that the test goes red when the change is broken (show-the-test-can-fail).
 
 1. Commit the work first. The restore step below only brings back committed text.
 2. Break one thing the change adds: remove a check, flip a condition, drop a line.
@@ -72,6 +72,21 @@ It refuses a tree with uncommitted changes to tracked files, wants green before 
 - An absence check (for example secret scanning, leak scanning, or forbidden-marker checks) must also prove against a planted positive control so a broken search cannot falsely pass.
 - Any wrapper script that runs another test tool must exit non-zero when the captured log holds a failure, even if the wrapped tool exited 0.
 - For code that keeps state across runs or reads structured input, test two runs with different settings and one malformed input.
+
+## Pictures and videos
+
+A picture that stays in the tree makes each checkout slower for good. So it is on the pull request branch for a short time only (show-screen-changes):
+
+1. Take it at the capture place: `capture_place` under `[docs.proof]` in `kit.toml`, a virtual machine, a remote Mac or the cloud. When none is set, say so in the PR.
+2. Commit it under `docs/verification/<slug>/` and push.
+3. Run `repokit proof links docs/verification/<slug>` and paste the links in the PR body. Each link names the commit.
+4. Remove the files in a later commit, before you mark the PR ready. Do not rebase or force-push after step 3.
+
+After a squash merge the default branch never holds the files. The links still open for a person who can read the repo, because GitHub keeps the commits of a pull request.
+
+A repo that merges with merge commits keeps the removed files in history. Squash that one PR. When squash is off, commit the files on a draft pull request of their own, take the links there, and close it without a merge.
+
+`pr-shape` warns when a PR leaves more than 1 MB of pictures and videos in the proof folders. `[docs.proof]` in `kit.toml` changes that: `mode = "block"` refuses a ready PR, `max_mb` is the limit, `folders` are the proof folders, and `allow` names what may stay, such as golden test pictures.
 
 ## Verdict rule and round limit
 
@@ -96,14 +111,14 @@ List what the proof does not show, in plain words: a device you did not have, a 
 
 ## Real-target smoke check
 
-Features or scripts that read or drive external binaries, OS UIs, or live services must not rely solely on synthetic fixtures or mocks (VER-06). This rule is opt-in: repos and PRs without external-target surfaces pass cleanly with zero noise.
+Features or scripts that read or drive external binaries, OS UIs, or live services must not rely solely on synthetic fixtures or mocks (test-on-the-real-thing). This rule is opt-in: repos and PRs without external-target surfaces pass cleanly with zero noise.
 
 When a change touches an external target, opt in by adding `External target: <surface>` (for example `External target: external binary (shellcheck)`, `External target: OS UI`, or `External target: live service`) to the proof file, adding a `## Real-target smoke check` heading to the proof file, or adding `external-target: <surface>` to the PR body.
 
 Once declared, the proof file must include one of:
 
 1. A real-target smoke check naming the actual target on a `Real target: <name>` line next to a real command block (`Command:`, `Exit:`, `Output:`, `Verdict:`). Synthetic placeholders (`mock`, `fixture`, `synthetic`, `fake`, `stub`, `none`, `tbd`) do not satisfy the check.
-2. An explicit explanation under `## Not proven` (or `Not proven: <reason>`, 10+ characters) that names the real target or declared surface and states why it was unavailable in this environment (an unrelated boilerplate `Not proven` note does not satisfy `VER-06`).
+2. An explicit explanation under `## Not proven` (or `Not proven: <reason>`, 10+ characters) that names the real target or declared surface and states why it was unavailable in this environment (an unrelated boilerplate `Not proven` note does not satisfy `test-on-the-real-thing`).
 
 ## Rollback
 

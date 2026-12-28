@@ -1,30 +1,30 @@
-version = "v0.12.3"
+version = "v0.24.0"
 changelog_dir = ".changes/"
 
 [[file]]
   path = ".agents/skills/repokit-adopt/SKILL.md"
   status = "local"
-  digest = "sha256:7eaa5b25545df52e4a0787ff82f11ec6f6e1171faeafc859e897ee908b17acc6"
+  digest = "sha256:28527dc761392810343e584d2f4f24ee1405e2da7662d6cc15da5a0c7cfe879d"
 
 [[file]]
   path = ".agents/skills/repokit-check/SKILL.md"
   status = "local"
-  digest = "sha256:ba13318ea455d7161a4ef128a38aed28f6b4aba1be23a3a9618399fc60b63c86"
+  digest = "sha256:22a873e4e59da83f7213c9d808645302d6e09c9165468659845bc2c939dae893"
 
 [[file]]
   path = ".agents/skills/ship-pr/SKILL.md"
   status = "local"
-  digest = "sha256:5b81828af9f991cf25973d08b6c625eafc867156f0bcc0cfb9d6cc1b56700d7b"
+  digest = "sha256:86fdc6fdc21a952f3a456127d587b31f79f62cd53b6101d5872580d3d3937e67"
 
 [[file]]
   path = ".agents/skills/ui-change/SKILL.md"
   status = "local"
-  digest = "sha256:1ce4aed1237431c46bea077b97b782d2cd26807f4b437edca7a35329e057bb1c"
+  digest = "sha256:baeae757c6b838d17868ca3d9e32b2798f96f664d98214616af8cf367e834f5f"
 
 [[file]]
   path = ".agents/skills/write-proof/SKILL.md"
   status = "local"
-  digest = "sha256:bf4d63024f703961a50d3010123816e92929bd8765b8333952b6410976f072ce"
+  digest = "sha256:300154ab2ec5cbcff688f21074e9eea0dad0ec294afabcd29b5f61602f48e5d3"
 
 [[file]]
   path = ".changes/README.md"
@@ -37,7 +37,7 @@ changelog_dir = ".changes/"
 [[file]]
   path = ".claude/memory/checks-go-stale-after-ci-rule-change.md"
   status = "local"
-  digest = "sha256:fea1bd89d7e57dd34b78b4e57e6269e871f09fa5433780f262daadf480691db5"
+  digest = "sha256:644565860e11c9038ce3204286bd360223fd69a989e46aa0a949ffc80ba83dbc"
 
 [[file]]
   path = ".claude/memory/ci-true-in-tests.md"
@@ -67,27 +67,27 @@ changelog_dir = ".changes/"
 [[file]]
   path = ".claude/skills/repokit-adopt/SKILL.md"
   status = "local"
-  digest = "sha256:7eaa5b25545df52e4a0787ff82f11ec6f6e1171faeafc859e897ee908b17acc6"
+  digest = "sha256:28527dc761392810343e584d2f4f24ee1405e2da7662d6cc15da5a0c7cfe879d"
 
 [[file]]
   path = ".claude/skills/repokit-check/SKILL.md"
   status = "local"
-  digest = "sha256:ba13318ea455d7161a4ef128a38aed28f6b4aba1be23a3a9618399fc60b63c86"
+  digest = "sha256:22a873e4e59da83f7213c9d808645302d6e09c9165468659845bc2c939dae893"
 
 [[file]]
   path = ".claude/skills/ship-pr/SKILL.md"
   status = "local"
-  digest = "sha256:5b81828af9f991cf25973d08b6c625eafc867156f0bcc0cfb9d6cc1b56700d7b"
+  digest = "sha256:86fdc6fdc21a952f3a456127d587b31f79f62cd53b6101d5872580d3d3937e67"
 
 [[file]]
   path = ".claude/skills/ui-change/SKILL.md"
   status = "local"
-  digest = "sha256:1ce4aed1237431c46bea077b97b782d2cd26807f4b437edca7a35329e057bb1c"
+  digest = "sha256:baeae757c6b838d17868ca3d9e32b2798f96f664d98214616af8cf367e834f5f"
 
 [[file]]
   path = ".claude/skills/write-proof/SKILL.md"
   status = "local"
-  digest = "sha256:bf4d63024f703961a50d3010123816e92929bd8765b8333952b6410976f072ce"
+  digest = "sha256:300154ab2ec5cbcff688f21074e9eea0dad0ec294afabcd29b5f61602f48e5d3"
 
 [[file]]
   path = ".codex/hooks.json"
@@ -104,14 +104,6 @@ changelog_dir = ".changes/"
   digest = "sha256:fb3be1a42d9e9da0abaf2d578a10917c9005bbd9ef92edbc82e80b3e37eeba1a"
 
 [[file]]
-  path = ".githooks/pre-commit"
-  status = "written"
-
-[[file]]
-  path = ".githooks/pre-push"
-  status = "written"
-
-[[file]]
   path = ".github/ISSUE_TEMPLATE/task.yml"
   status = "written"
 
@@ -120,12 +112,9 @@ changelog_dir = ".changes/"
   status = "kept"
 
 [[file]]
-  path = ".github/workflows/repokit-docs.yml"
+  path = ".repokit/run"
   status = "written"
-
-[[file]]
-  path = ".github/workflows/repokit.yml"
-  status = "written"
+  digest = "sha256:a9886bf08be24333baad91854e9dd21b373cb0fe40ade91424fcf241f69baaf7"
 
 [[file]]
   path = "AGENTS.md"
@@ -165,68 +154,4 @@ changelog_dir = ".changes/"
 
 [[file]]
   path = "docs/verification/README.md"
-  status = "written"
-
-[[file]]
-  path = "scripts/agent-guard.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/agent-lessons.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/check-features-sync.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/check-no-private-data.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/check-no-tenant-leak.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/check-owners.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/check.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/doc-gate.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/doctor.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/negative-control.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/negctl.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/pr-merge.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/pr-shape.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/proof-index.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/release-notes.sh"
-  status = "written"
-
-[[file]]
-  path = "scripts/secret-scan.sh"
   status = "written"
