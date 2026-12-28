@@ -129,6 +129,10 @@ More answers are in [the manual](docs/MANUAL.md#troubleshooting). Still stuck? [
 
 <br>
 
+<a href="https://go.console.so/hidden-bar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://go.console.so/hidden-bar-dark.png"><img src="https://go.console.so/hidden-bar.png" width="760" alt="Another Mac app by the makers of Hidden Bar"></picture></a>
+
+<br>
+
 ---
 
 [Manual](docs/MANUAL.md) · [Contribute](CONTRIBUTING.md) · [How hiding works](docs/SYSTEM-DESIGN.md#how-hiding-works) · [Website](https://hidden.console.so) · [MIT license](LICENSE)
