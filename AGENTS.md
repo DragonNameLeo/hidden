@@ -40,10 +40,10 @@ Once per clone: `bash scripts/doctor.sh --fix` turns on git hooks (BLD-07), and 
 - `.github/workflows/repokit.yml` runs `pr-checks` on `pull_request_target` (CI-01) with the settings of the base branch; no file of the pull request runs. `.github/workflows/ci.yml` runs both schemes on GitHub-hosted runners only (CI-03, CI-09).
 - Every script and workflow needs an owner in `docs/team/OWNERS.md` (`bash scripts/check-owners.sh`, CI-05).
 - Skills, local: `ship-pr`, `write-proof`, `ui-change`, `repokit-adopt`, `repokit-check` (BLD-05).
-- Lessons: local `.claude/memory/MEMORY.md` via `scripts/agent-lessons.sh` (BLD-04). Docs: `docs/SYSTEM-DESIGN.md` (DSN-01), `docs/ARCHITECTURE.md`, `docs/product/design/guideline.md` (DSN-02), `docs/team/release.md` (REL-04), `docs/RUNBOOK.md`.
+- Lessons: local `.claude/memory/MEMORY.md` via `scripts/agent-lessons.sh` (BLD-04). Docs: `docs/SYSTEM-DESIGN.md` (DSN-01), `docs/product/design/guideline.md` (DSN-02), `docs/team/release.md` (REL-04), `docs/RUNBOOK.md`.
 
 ## Never
 
 - Never commit secrets, keys, certs, or local paths; ask a maintainer before touching access.
-- Never run app-hosted `HiddenTests` or launch `Hidden Bar.app` on a live host (VER-01): it starts a second Hidden Bar on the desktop. Only `HiddenBarTests` may run there. UI checks and `HiddenTests` run in a Lume VM or CI (see Commands). Never pass `CI=true` or `HIDDEN_ALLOW_APP_HOST_TESTS=1` on a live host. Detail: `docs/team/host-tests.md`.
+- Never run app-hosted `HiddenTests` or launch `Hidden Bar.app` on a live host (VER-01): it starts a second Hidden Bar on the desktop. Only `HiddenBarTests` may run there. UI checks and `HiddenTests` run in a Lume VM or CI (see Commands). Never pass `CI=true` or `HIDDEN_ALLOW_APP_HOST_TESTS=1` on a live host. Detail: `docs/RUNBOOK.md`, "Tests".
 - Never add a `.github/workflows/repokit.yml` step running PR-head files.

@@ -5,12 +5,8 @@ Pictures and preview video for the Mac App Store listing: one large headline, on
 | Path | What |
 |---|---|
 | `screenshots/` | Four 2880x1800 RGB PNGs |
-| `captures/` | The Settings window, General and Appearance, on a 5120x2880 screen |
-| `media/draw.swift` | `draw captures OUTDIR` makes the four pictures and the layers of the video. Opens no window |
-| `media/film.py` | Lays the recorded bar on the ground, fades the words and writes the 1920x1080 preview with ffmpeg |
-| `media/scenes/` | The recorder and one script per scene, on a white desktop in a macOS 26 VM. They need the helper tools of the test VM |
-| `media/settings/` | Lets the app draw its own Settings window at twice the size, so that the capture needs no enlargement |
-| `media/demo-items/` | The stand-in menu bar icons (SF Symbols, no real app) and the Option-click |
+
+The files that make them (`captures/` and `media/`: drawing, filming and the Settings captures) are kept outside this repo and are in git history at commit [7c5061d](https://github.com/consolelabs/hidden/tree/7c5061ddda4265de1f094d0aae79c0ec5dc06a71/docs/appstore).
 
 ## Drawn or captured
 

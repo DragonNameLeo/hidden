@@ -46,5 +46,5 @@ affected_only = "warn"
 
 # Living docs the doc engine keeps in step with the code.
 [docs.engine]
-living_docs = ["docs/SYSTEM-DESIGN.md", "docs/ARCHITECTURE.md"]
+living_docs = ["docs/SYSTEM-DESIGN.md"]
 surface_severity = "warn"

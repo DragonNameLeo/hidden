@@ -131,6 +131,6 @@ More answers are in [the manual](docs/MANUAL.md#troubleshooting). Still stuck? [
 
 ---
 
-[Manual](docs/MANUAL.md) · [Contribute](CONTRIBUTING.md) · [How hiding works](docs/ARCHITECTURE.md) · [Website](https://hidden.console.so) · [MIT license](LICENSE)
+[Manual](docs/MANUAL.md) · [Contribute](CONTRIBUTING.md) · [How hiding works](docs/SYSTEM-DESIGN.md#how-hiding-works) · [Website](https://hidden.console.so) · [MIT license](LICENSE)
 
 <sub>Get it only here, from hidden.console.so, Homebrew or the Mac App Store. hiddenbar.app is not our site.<br>Made by <a href="https://console.so">Console Labs</a>.</sub>
