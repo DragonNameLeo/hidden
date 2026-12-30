@@ -38,6 +38,8 @@ final class RevealControllerTests: XCTestCase {
         var canHitTest = true
         var hitTarget = HitTarget.emptySpace
         var hitTests = 0
+        var windows: [CGWindowID: (owner: String, layer: Int)] = [:]
+        var windowReads: [CGWindowID] = []
         let monitoring = FakeMonitoring()
         var screens = [ScreenBand(frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
                                   visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 876),
@@ -56,6 +58,10 @@ final class RevealControllerTests: XCTestCase {
             isSuspended: { [unowned self] in self.presenting },
             screens: { [unowned self] in self.screens },
             monitoring: monitoring,
+            windowInfo: { [unowned self] id in
+                self.windowReads.append(id)
+                return self.windows[id]
+            },
             canHitTest: { [unowned self] in self.canHitTest },
             hitTest: { [unowned self] _, done in self.hitTests += 1; done(self.hitTarget) })
     }
@@ -311,14 +317,45 @@ final class RevealControllerTests: XCTestCase {
         XCTAssertTrue(world.collapsed)
     }
 
+    func test_emptyClickReveal_keepsPanelInteractiveUntilOutsideClick() {
+        world.enabled = [.click]
+        controller.ingestMouseDown(at: world.barPoint)
+        XCTAssertTrue(controller.revealedByGesture)
+
+        let button = CGPoint(x: 1100, y: 810)
+        world.windows[4040] = ("com.apple.MenuBarAgent", 26)
+        controller.ingestMouseDown(at: button, windowNumber: 4040)
+        controller.ingestMouseDown(at: button, windowNumber: 4040)
+        XCTAssertEqual(world.hiddenOffBar, 0)
+        XCTAssertFalse(world.collapsed)
+        XCTAssertTrue(controller.revealedByGesture)
+
+        controller.ingestMouseDown(at: world.offBarPoint, windowNumber: 5779)
+        XCTAssertEqual(world.hiddenOffBar, 1)
+        XCTAssertTrue(world.collapsed)
+        XCTAssertEqual(world.windowReads, [4040, 4040, 5779])
+    }
+
+    func test_offBarClick_requiresBothAgentAndOverlayLayer() {
+        for target in [("com.example.app", 26), ("com.apple.MenuBarAgent", 0)] {
+            let w = World()
+            w.enabled = [.click]
+            w.windows[123] = target
+            w.controller.ingestMouseDown(at: w.barPoint)
+            w.controller.ingestMouseDown(at: w.offBarPoint, windowNumber: 123)
+            XCTAssertEqual(w.hiddenOffBar, 1)
+        }
+    }
+
     // Given icons the user opened with the arrow
     // When clicking off the menu bar
     // Then they stay: only gesture reveals hide on an off-bar click
     func test_clickOffBar_leavesArrowExpansionAlone() {
         world.enabled = [.click]
         world.collapsed = false
-        controller.ingestMouseDown(at: world.offBarPoint)
+        controller.ingestMouseDown(at: world.offBarPoint, windowNumber: 5779)
         XCTAssertEqual(world.hiddenOffBar, 0)
+        XCTAssertTrue(world.windowReads.isEmpty)
     }
 
     // Given icons revealed by a gesture that the auto-hide timer already collapsed
