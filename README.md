@@ -129,6 +129,10 @@ More answers are in [the manual](docs/MANUAL.md#troubleshooting). Still stuck? [
 
 <br>
 
+<a href="https://github.com/consolelabs/hidden/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="https://go.console.so/hidden-bar-hello-dark.png"><img src="https://go.console.so/hidden-bar-hello.png" width="760" alt="The number of stars of Hidden Bar, with the pictures of the newest people who gave one. Thank you."></picture></a>
+
+<br>
+
 <a href="https://go.console.so/hidden-bar"><picture><source media="(prefers-color-scheme: dark)" srcset="https://go.console.so/hidden-bar-dark.png"><img src="https://go.console.so/hidden-bar.png" width="760" alt="Another Mac app by the makers of Hidden Bar"></picture></a>
 
 <br>
