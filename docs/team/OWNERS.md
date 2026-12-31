@@ -19,6 +19,8 @@
 | `scripts/check-no-tenant-leak.sh` | Deprecated wrapper for `scripts/check-no-private-data.sh`: prints a warning, then runs it | @tieubao | |
 | `scripts/check-owners.sh` | Fail when a script, hook, or workflow has no owner row | @tieubao | |
 | `scripts/check.sh` | Local pre-push check: owners, secret scan, private-data leak, doc gate, and PR shape | @tieubao | |
+| `scripts/ci-summary.sh` | Say if a change touches the app, and judge a run of `ci.yml` | @tieubao | |
+| `scripts/test-ci-summary.sh` | Self-test of ci-summary.sh | @tieubao | |
 | `scripts/doc-gate.sh` | Doc freshness gate of a PR: runs `repokit doc-check --changed` over the diff when a trusted repokit is on PATH, else skips | @tieubao | |
 | `scripts/doctor.sh` | Check local git, bash, gh, git hooks path, and hook exec bits; `--fix` enables hooks | @tieubao | |
 | `scripts/negative-control.sh` | Negative control runner: test, break, require red, restore, require green | @tieubao | |
@@ -84,7 +86,7 @@
 
 | Path | What it does | Owner | Sponsor |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | Build and test both Xcode schemes (Direct and App Store) on GitHub-hosted runners | @tieubao | |
+| `.github/workflows/ci.yml` | Build and test both Xcode schemes (Direct and App Store) on GitHub-hosted runners, when the app changed. "Build and test both schemes" always reports | @tieubao | |
 | `.github/workflows/pr-proof.yml` | Run `scripts/pr-proof-check.sh` on pull requests targeting `develop` | @tieubao | |
 | `.github/workflows/repokit-docs.yml` | Reconcile roadmap rows with issue state and run doc precheck on schedule or dispatch | @tieubao | |
 | `.github/workflows/site-deploy.yml` | Upload the website to Cloudflare Pages and check it, started by hand from `develop` | @tieubao | |

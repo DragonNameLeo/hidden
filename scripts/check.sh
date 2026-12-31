@@ -14,5 +14,6 @@ if [ "$repokit_part" = tests ]; then
     # The commands that CI runs, one line each: step "tests" make test
     # The app is built and tested by scripts/test.sh (see AGENTS.md) and in CI, not here.
     step "self-test of the proof check" bash scripts/test-pr-proof-check.sh
+    step "self-test of the CI verdict" bash scripts/test-ci-summary.sh
 fi
 [ "$fails" -eq 0 ] || exit 1
