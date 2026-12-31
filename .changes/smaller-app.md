@@ -1,1 +1,0 @@
-- app: the download and the installed app are a little smaller.

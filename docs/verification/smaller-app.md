@@ -15,13 +15,13 @@ The App Store `Release` build is 3.98 MB after (not measured before). Both build
 
 The released 1.14.0 used flat PNG icons. The layered glass icon makes `actool` pre-render bitmaps for older macOS, and the 1024 px rendition went from 143 kB to 580 kB. Turning off one effect at a time saved 2 to 13 percent and changes the look, so `icon.json` is unchanged. `ASSETCATALOG_COMPILER_OPTIMIZATION = space` stores the same bitmaps with lossless zip: 580 kB to 498 kB each.
 
-Old on the left, new on the right, at 1024, 128 and 32 px: ![icon](smaller-app/icon-old-new.png)
+Old on the left, new on the right, at 1024, 128 and 32 px: ![icon](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/smaller-app/icon-old-new.png?raw=true)
 
 The pixels compared equal at all three sizes. These are the light bitmaps; dark and tinted are drawn from the layered icon, whose source did not change.
 
 ## Images
 
-`ic_logo` is 240 px at 2x (shown at 120 pt). The three link PDFs are 24 pt, still vector. Old above, new below: ![links](smaller-app/link-icons-old-new.png)
+`ic_logo` is 240 px at 2x (shown at 120 pt). The three link PDFs are 24 pt, still vector. Old above, new below: ![links](https://github.com/consolelabs/hidden/blob/1c9585ad3deee6be82bacc10dc733320f3b0f344/docs/verification/smaller-app/link-icons-old-new.png?raw=true)
 
 Nothing in the code refers to these four images since the Settings redesign.
 

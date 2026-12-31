@@ -26,6 +26,16 @@ protected_paths = [
 # via --allow-harness-change=<head sha>.
 maintainers = ["tieubao"]
 
+# Files that repokit sync leaves alone: two short workflows from the folder repokit/ of
+# consolelabs/releases, and two about release pull requests. No workflow builds the packages of
+# a release here (scripts/release.sh does), and release-card.yml would need the right to write comments.
+sync_exclude = [
+  ".github/workflows/repokit.yml",
+  ".github/workflows/repokit-docs.yml",
+  ".github/workflows/release-card.yml",
+  ".github/workflows/package-size.yml",
+]
+
 # Product code paths that should carry a changelog fragment under .changes/ when user-facing
 # behavior changes; only release pull requests edit CHANGELOG.md directly.
 changelog_paths = ["hidden/", "Hidden Bar.xcodeproj/"]
@@ -36,5 +46,5 @@ affected_only = "warn"
 
 # Living docs the doc engine keeps in step with the code.
 [docs.engine]
-living_docs = ["docs/SYSTEM-DESIGN.md", "docs/ARCHITECTURE.md"]
+living_docs = ["docs/SYSTEM-DESIGN.md"]
 surface_severity = "warn"

@@ -18,10 +18,18 @@ Both must exit 0 with **no** `MACOSX_DEPLOYMENT_TARGET` override; the floor is
 13.0 in the project file. The single expected warning is the deliberately
 deprecated `SMLoginItemSetEnabled(false)` call that cleans up legacy installs.
 
-## Behavioral verification (no test target exists; this is the methodology)
+## Tests
 
-The repo has no unit-test infrastructure; behavior is verified against the real
-menu bar. Two building blocks make that scriptable:
+There are two test targets. `HiddenBarTests` has no host app and runs anywhere. `HiddenTests` sets `TEST_HOST` to `Hidden Bar.app`, so it starts the app.
+
+- On a Mac that somebody uses: `scripts/test.sh --unit-only`. It runs `HiddenBarTests` for both schemes and never starts the app.
+- `HiddenTests` and checks of the screen run only in a Lume VM (`hb-macos2721` or `hb-macos274`) with `scripts/test.sh --allow-app-host`, or in GitHub CI. On a used desktop they would start a second app: an extra menu bar icon, permission prompts and shared `UserDefaults`.
+- `scripts/test.sh` exits 2 before `xcodebuild` unless `CI=true`, `--unit-only`, or `--allow-app-host` / `HIDDEN_ALLOW_APP_HOST_TESTS=1` is set.
+- Never pass `CI=true` or the opt-in on a used Mac. Never run `xcodebuild test` by hand with `-only-testing:HiddenTests`.
+
+## Behavioral verification
+
+What the tests cannot show is checked on the real menu bar. Two building blocks make that scriptable:
 
 1. **Truth signal**: the separator's AX size.
    `osascript -e 'tell application "System Events" to tell process "Hidden Bar" to get size of menu bar item 2 of menu bar 2'`
@@ -190,6 +198,13 @@ the real `/Applications`). Never judge arrow or hiding behaviour on a copy outsi
    upgrade-path run from a launcher-era build (v1.9 or older) verifying System
    Settings shows no ghost LauncherApplication login item.
 
+### What a release must hold
+
+| ID | Attribute | Scenario | Response | Measure | Check |
+|---|---|---|---|---|---|
+| Q-REL-1 | security | a full `scripts/release.sh` run | no ASC API key or Sparkle EdDSA private key value appears in stdout, stderr, `checks.md`, or any file left under `--out` or the temp dir after exit | 0 hits | the "No key material left" row of every `checks.md`; `secrets-cleanup-on-failure`, `leak-scan-detects` and `refuse-xtrace` in `scripts/test-release.sh` |
+| Q-REL-2 | integrity | a release run with N published prior appcast items | the new appcast holds N+1 items, each prior item byte-identical, each enclosure signature valid against the shipped `SUPublicEDKey` | N of N identical, N+1 of N+1 VALID | the "Prior items verbatim" and "Enclosure" rows of `checks.md`; the `appcast-*` and `cut-cmp-*` cases in `scripts/test-release.sh` |
+
 ## Sparkle appcast
 
 The direct build self-updates through Sparkle 2 (`SUFeedURL` in
@@ -342,8 +357,8 @@ deleting a merged branch auto-closes dependents otherwise.
 ## Issue triage map
 
 The live clusters and their code areas are documented at the end of
-[ARCHITECTURE.md](ARCHITECTURE.md#known-architectural-limits): notch, macOS 27
-mechanism break, and pointer-vs-open-menu limits. Memory reports (#361 et al.)
+[SYSTEM-DESIGN.md](SYSTEM-DESIGN.md#known-architectural-limits): notch, macOS 27
+and the private API. Memory reports (#361 et al.)
 have so far not reproduced as leaks (constraint-leak fix landed; `leaks` clean
 over toggle stress); re-check with a 24h+ uptime `footprint` sample before
 chasing further.

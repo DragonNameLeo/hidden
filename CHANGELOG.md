@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.15.0] (2026-12-27)
+
+### Added
+- app: add Icon Composer app icon supporting macOS default, dark, clear (glass), and tinted styles.
+
+### Fixed
+- native: on macOS 27 (direct build), with Pinned sections and the Always Hidden section both on, ⌘-dragging an icon left of the arrow and then back right of it restores the app to Visible ([#676](https://github.com/consolelabs/hidden/issues/676)).
+- app: the Icons tab in Settings opens at once with a long list of apps.
+
 ## [1.14.0] (2026-12-18)
 
 ### Added

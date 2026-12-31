@@ -1,16 +1,12 @@
 name: CI
 
-# Docs-only changes skip the build. CHANGELOG.md is skipped too: nothing in the
-# project reads it at build or test time. Caveat: if this check ever becomes a
-# required status check, a skipped workflow leaves it pending; drop paths-ignore then.
+# A change that does not touch the app skips the two builds, not this workflow: "Build and test
+# both schemes" always reports, so a rule of develop can require it. The first job finds out
+# what changed (scripts/ci-summary.sh). No paths-ignore on pull_request: a workflow that never
+# starts leaves a required check pending for ever. On develop nothing waits for it, so it may stay.
 on:
   pull_request:
     branches: [develop]
-    paths-ignore:
-      - "docs/**"
-      - "img/**"
-      - "**/*.md"
-      - "LICENSE"
   push:
     branches: [develop]
     paths-ignore:
@@ -28,8 +24,33 @@ permissions:
   contents: read
 
 jobs:
+  # The diff is HEAD^1..HEAD: the merge commit of the pull request against develop, or the squash
+  # commit on develop. A run by hand builds everything.
+  changes:
+    name: Changed paths
+    # Public repo, so a hosted Linux runner is free.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Self-test of the filter and the verdict
+        run: bash scripts/test-ci-summary.sh
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -o pipefail
+          bash scripts/ci-summary.sh --changed | tee -a "$GITHUB_OUTPUT"
+
   test:
     name: Build and test (${{ matrix.scheme }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Explicit image, never *-latest. xcode-27 is the hosted macOS image with
     # Xcode 27.x (preview label). Fallback if it queues badly: macos-26.
     runs-on: xcode-27
@@ -77,19 +98,22 @@ jobs:
           path: .ci-dd/results
           retention-days: 7
 
-  # Stable check name: keeps any branch-protection rule or badge that names the
-  # old single job ("Build and test both schemes") valid.
+  # The one check of this file that a rule of develop can require, so keep its name. It always runs:
+  # without always() a red build would skip it, and a skipped required check counts as passing.
   aggregate:
     name: Build and test both schemes
-    needs: test
+    needs: [changes, test]
     if: always()
     # Public repo, so a hosted Linux runner is free; it only inspects needs.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every scheme green
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: What this change needs is green
         env:
-          RESULT: ${{ needs.test.result }}
-        run: |
-          echo "scheme jobs: $RESULT"
-          [ "$RESULT" = success ]
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          TEST: ${{ needs.test.result }}
+        run: bash scripts/ci-summary.sh

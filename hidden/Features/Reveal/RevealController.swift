@@ -64,6 +64,7 @@ final class RevealController {
     /// icons out in front of the room, so every gesture does nothing.
     private let isSuspended: () -> Bool
     private let screens: () -> [ScreenBand]
+    private let windowInfo: (CGWindowID) -> (owner: String, layer: Int)?
     private let monitoring: RevealEventMonitoring
     private let canHitTest: () -> Bool
     private let hitTest: (CGPoint, @escaping (HitTarget) -> Void) -> Void
@@ -87,6 +88,7 @@ final class RevealController {
          isSuspended: @escaping () -> Bool = { false },
          screens: @escaping () -> [ScreenBand],
          monitoring: RevealEventMonitoring = SystemRevealEventMonitoring(),
+         windowInfo: @escaping (CGWindowID) -> (owner: String, layer: Int)? = RevealController.windowInfoForClick,
          canHitTest: @escaping () -> Bool = RevealHitTester.isAvailable,
          hitTest: @escaping (CGPoint, @escaping (HitTarget) -> Void) -> Void = RevealHitTester.resolve) {
         self.host = host
@@ -94,6 +96,7 @@ final class RevealController {
         self.isSuspended = isSuspended
         self.screens = screens
         self.monitoring = monitoring
+        self.windowInfo = windowInfo
         self.canHitTest = canHitTest
         self.hitTest = hitTest
     }
@@ -114,8 +117,8 @@ final class RevealController {
         update(&moveMonitor, wanted: isEnabled(.shake), mask: .mouseMoved) { [weak self] event in
             self?.ingestMouseMoved(at: NSEvent.mouseLocation, time: event.timestamp)
         }
-        update(&mouseDownMonitor, wanted: isEnabled(.click) || revealedByGesture, mask: .leftMouseDown) { [weak self] _ in
-            self?.ingestMouseDown(at: NSEvent.mouseLocation)
+        update(&mouseDownMonitor, wanted: isEnabled(.click) || revealedByGesture, mask: .leftMouseDown) { [weak self] event in
+            self?.ingestMouseDown(at: NSEvent.mouseLocation, windowNumber: event.windowNumber)
         }
         if !isEnabled(.scroll) { scrollDetector.reset() }
         if !isEnabled(.shake) { shakeDetector.reset() }
@@ -164,7 +167,16 @@ final class RevealController {
         revealIfAllowed(.shake, target: .unknown)
     }
 
-    func ingestMouseDown(at point: CGPoint) {
+    private static func windowInfoForClick(_ id: CGWindowID) -> (owner: String, layer: Int)? {
+        guard let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
+              let row = rows.first,
+              let pid = row[kCGWindowOwnerPID as String] as? pid_t,
+              let layer = row[kCGWindowLayer as String] as? Int,
+              let owner = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier else { return nil }
+        return (owner, layer)
+    }
+
+    func ingestMouseDown(at point: CGPoint, windowNumber: Int = 0) {
         let inBand = MenuBarBand.contains(point, in: screens())
         if inBand {
             guard isEnabled(.click), !isSuspended(), !MenuBarBand.isInNotch(point, in: screens()) else { return }
@@ -179,6 +191,13 @@ final class RevealController {
         }
         if RevealPolicy.allowsOffBarHide(clickIsInMenuBar: false, revealedByGesture: revealedByGesture,
                                          barIsCollapsed: false, ownMenuIsOpen: host.isOwnMenuOpen()) {
+            // On macOS 27 the Live Activity panel shares MenuBarAgent's persistent
+            // full-screen overlay. Its bounds include outside clicks too, so only
+            // exempt events actually delivered to that overlay.
+            if let id = CGWindowID(exactly: windowNumber), id != kCGNullWindowID,
+               let target = windowInfo(id), target.layer == 26, target.owner == "com.apple.MenuBarAgent" {
+                return
+            }
             host.hideOffMenuBar()
         }
     }

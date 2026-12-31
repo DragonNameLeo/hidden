@@ -8,4 +8,6 @@ Statuses: `accepted`, `proposed` (drafted, owner approval pending), `open` (stil
 
 | # | Decision | Date | Status |
 |---|---|---|---|
-| (add the first ADR row here) | | | |
+| [0001](0001-pinned-sections.md) | Pinned sections instead of a second bar | 2026-11-15 | accepted |
+| [0002](0002-a-drag-is-a-change-between-two-reads.md) | A drag is a change between two reads | 2026-11-15 | accepted |
+| [0003](0003-presentation-mode-triggers.md) | What starts and ends presentation mode | 2026-11-16 | accepted |

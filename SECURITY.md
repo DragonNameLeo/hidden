@@ -27,4 +27,4 @@ In scope:
 
 Out of scope:
 - Unofficial third-party mirrors or websites distributing Hidden Bar outside GitHub Releases, Homebrew Cask `hiddenbar`, and the Mac App Store.
-- macOS system limitations documented in `docs/ARCHITECTURE.md` and `docs/macos27-known-limits.md`.
+- macOS system limitations documented in `docs/SYSTEM-DESIGN.md` and `docs/macos27-known-limits.md`.

@@ -1,1 +1,0 @@
-- app: add Icon Composer app icon supporting macOS default, dark, clear (glass), and tinted styles.

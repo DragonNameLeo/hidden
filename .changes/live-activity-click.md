@@ -1,0 +1,1 @@
+- app: Keep Hidden Bar open when using Live Activity controls after a gesture reveals the icons.
