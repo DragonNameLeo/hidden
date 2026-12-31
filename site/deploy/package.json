@@ -1,0 +1,8 @@
+{
+  "name": "hidden-bar-site-deploy",
+  "description": "Wrangler for .github/workflows/site-deploy.yml. The lockfile fixes it and every package it brings, with checksums, because they run next to the key.",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.177.0"
+  }
+}

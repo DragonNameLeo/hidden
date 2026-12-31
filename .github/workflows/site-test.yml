@@ -1,0 +1,35 @@
+name: Website
+
+# Tests the website (site/README.md) for a pull request that changes it, or a document its pages name.
+# It has no key and uploads nothing: that is site-deploy.yml.
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "site/**"
+      - "CONTRIBUTING.md"
+      - "SECURITY.md"
+      - ".github/workflows/site-*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-test-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Website
+    # Public repo, so a hosted Linux runner is free. Explicit image, never *-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node site/test/build-test.js
+      - run: node --test site/test/said-test.js

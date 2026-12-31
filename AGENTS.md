@@ -12,6 +12,7 @@ Once per clone: `bash scripts/doctor.sh --fix` turns on git hooks (BLD-07), and 
 | One scheme | `scripts/test.sh --unit-only --scheme direct\|appstore` | Iterating on one scheme |
 | App tests | `scripts/test.sh --allow-app-host` | Lume VM (`hb-macos2721`/`hb-macos274`) or CI |
 | Repo gates | `bash scripts/check.sh` | Before every push (VER-01) |
+| Website | `node site/build.js`, `node site/test/build-test.js`, `node --test site/test/said-test.js` ([site/README.md](site/README.md)) | A change to `site/` |
 
 ## Branch, commit, and PR shape
 

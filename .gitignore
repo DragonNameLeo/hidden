@@ -126,6 +126,11 @@ DerivedData/
 
 # End of https://www.gitignore.io/api/macos,swift
 
+# The website: its source is tracked, its build is not.
+/site/dist/
+/site/deploy/node_modules/
+.wrangler/
+
 # Local agent/tooling layer (kept out of the repo)
 /.claude/worktrees/
 /.claude/settings.local.json

@@ -87,4 +87,6 @@
 | `.github/workflows/ci.yml` | Build and test both Xcode schemes (Direct and App Store) on GitHub-hosted runners | @tieubao | |
 | `.github/workflows/pr-proof.yml` | Run `scripts/pr-proof-check.sh` on pull requests targeting `develop` | @tieubao | |
 | `.github/workflows/repokit-docs.yml` | Reconcile roadmap rows with issue state and run doc precheck on schedule or dispatch | @tieubao | |
+| `.github/workflows/site-deploy.yml` | Upload the website to Cloudflare Pages and check it, started by hand from `develop` | @tieubao | |
+| `.github/workflows/site-test.yml` | Test the website for a pull request that changes it | @tieubao | |
 | `.github/workflows/repokit.yml` | Judge each pull request on `pull_request_target` with the settings of the base branch: shape, doc gate, owners, secrets, and private data | @tieubao | |
